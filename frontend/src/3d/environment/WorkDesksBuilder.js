@@ -292,23 +292,289 @@ export function buildWorkDesks() {
   rossDesk.position.set(...roDef.position);
   rossDesk.rotation.y = roDef.rotationY;
 
-  // Stylized cute 3D Velociraptor figurine on stand
+  // Stylized Low-Poly T-Rex museum figurine on Ross's desk
   const dino = new THREE.Group();
-  dino.position.set(0.56, 0.8, -0.16);
-  dino.rotation.y = -0.5;
-  const dinoMat = new THREE.MeshStandardMaterial({ color: '#4c8c62', roughness: 0.55 });
-  const dinoBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.14, 6, 10), dinoMat);
-  dinoBody.rotation.z = 0.5;
-  dinoBody.position.set(0, 0.14, 0);
-  dino.add(dinoBody);
-  const dinoHead = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), dinoMat);
-  dinoHead.scale.set(1.3, 0.85, 0.85);
-  dinoHead.position.set(-0.11, 0.23, 0);
-  dino.add(dinoHead);
-  const dinoTail = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.22, 8), dinoMat);
-  dinoTail.rotation.z = -1.25;
-  dinoTail.position.set(0.14, 0.13, 0);
-  dino.add(dinoTail);
+  dino.name = 'ross_trex_figurine';
+  dino.position.set(0.58, 0.8, -0.14);
+  dino.rotation.y = 0.42; // 3/4 side-front silhouette facing center & camera
+  dino.scale.setScalar(0.42);
+
+  const trexBodyMat = new THREE.MeshStandardMaterial({
+    color: '#4b8758',
+    roughness: 0.6,
+    flatShading: true,
+  });
+  const trexRidgeMat = new THREE.MeshStandardMaterial({
+    color: '#2f5c3a',
+    roughness: 0.65,
+    flatShading: true,
+  });
+  const trexBellyMat = new THREE.MeshStandardMaterial({
+    color: '#dcd4a8',
+    roughness: 0.68,
+    flatShading: true,
+  });
+  const trexToothMat = new THREE.MeshStandardMaterial({
+    color: '#ffffff',
+    roughness: 0.25,
+  });
+  const trexClawMat = new THREE.MeshStandardMaterial({
+    color: '#efe7d5',
+    roughness: 0.45,
+  });
+  const trexMouthMat = new THREE.MeshStandardMaterial({
+    color: '#b85454',
+    roughness: 0.72,
+  });
+  const trexEyeIrisMat = new THREE.MeshStandardMaterial({
+    color: '#f2b830',
+    roughness: 0.3,
+  });
+  const trexEyePupilMat = new THREE.MeshStandardMaterial({
+    color: '#141212',
+    roughness: 0.15,
+  });
+  const plinthWoodMat = new THREE.MeshStandardMaterial({
+    color: '#4a2f20',
+    roughness: 0.6,
+  });
+  const plaqueBrassMat = new THREE.MeshStandardMaterial({
+    color: '#d4a64a',
+    roughness: 0.3,
+    metalness: 0.7,
+  });
+
+  // Museum display base plinth (top at y = 0.06)
+  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.06, 8), plinthWoodMat);
+  plinth.position.y = 0.03;
+  plinth.castShadow = true;
+  plinth.receiveShadow = true;
+  dino.add(plinth);
+
+  const plinthPlaque = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.034, 0.018), plaqueBrassMat);
+  plinthPlaque.position.set(0, 0.032, 0.348);
+  dino.add(plinthPlaque);
+
+  // Pelvis / hip core bridging torso, hind legs & tail seamlessly
+  const pelvis = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 1), trexBodyMat);
+  pelvis.scale.set(0.92, 0.96, 1.06);
+  pelvis.position.set(0, 0.44, -0.12);
+  pelvis.castShadow = true;
+  dino.add(pelvis);
+
+  // Forward-leaning muscular T-Rex torso
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.205, 0.52, 8), trexBodyMat);
+  torso.scale.set(0.92, 1.0, 1.05);
+  torso.rotation.x = 0.96;
+  torso.position.set(0, 0.56, 0.06);
+  torso.castShadow = true;
+  dino.add(torso);
+
+  // Cream underbelly contrast strip
+  const belly = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.15, 0.44, 7), trexBellyMat);
+  belly.rotation.x = 0.96;
+  belly.position.set(0, 0.5, 0.09);
+  dino.add(belly);
+
+  // Muscular S-curved neck rising from chest to skull
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.155, 0.26, 7), trexBodyMat);
+  neck.rotation.x = 0.42;
+  neck.position.set(0, 0.72, 0.25);
+  neck.castShadow = true;
+  dino.add(neck);
+
+  const throat = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.105, 0.22, 6), trexBellyMat);
+  throat.rotation.x = 0.42;
+  throat.position.set(0, 0.68, 0.29);
+  dino.add(throat);
+
+  // Long counter-balancing tapered tail (3 articulated low-poly segments toward -Z)
+  const tailSeg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.175, 0.34, 7), trexBodyMat);
+  tailSeg1.rotation.x = -Math.PI / 2 + 0.12;
+  tailSeg1.position.set(0, 0.46, -0.32);
+  tailSeg1.castShadow = true;
+  dino.add(tailSeg1);
+
+  const tailSeg2 = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.118, 0.34, 7), trexBodyMat);
+  tailSeg2.rotation.x = -Math.PI / 2 + 0.08;
+  tailSeg2.position.set(0, 0.5, -0.62);
+  tailSeg2.castShadow = true;
+  dino.add(tailSeg2);
+
+  const tailTip = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.34, 7), trexBodyMat);
+  tailTip.rotation.x = -Math.PI / 2 + 0.04;
+  tailTip.position.set(0, 0.52, -0.92);
+  tailTip.castShadow = true;
+  dino.add(tailTip);
+
+  // Low-poly dorsal ridge scales running along spine & tail
+  for (const [ry, rz, rs] of [
+    [0.74, 0.15, 0.042],
+    [0.67, 0.02, 0.046],
+    [0.61, -0.12, 0.044],
+    [0.57, -0.28, 0.038],
+    [0.57, -0.45, 0.033],
+    [0.58, -0.62, 0.028],
+    [0.57, -0.78, 0.022],
+  ]) {
+    const spike = new THREE.Mesh(new THREE.ConeGeometry(rs * 0.72, rs * 1.4, 4), trexRidgeMat);
+    spike.position.set(0, ry, rz);
+    spike.rotation.x = -0.35;
+    dino.add(spike);
+  }
+
+  // Two strong muscular hind legs (thigh + reverse-angled shin + 3-toed clawed feet)
+  for (const side of [-1, 1]) {
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.078, 0.28, 7), trexBodyMat);
+    thigh.position.set(side * 0.145, 0.36, -0.04);
+    thigh.rotation.x = 0.32;
+    thigh.castShadow = true;
+    dino.add(thigh);
+
+    const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.048, 0.24, 7), trexBodyMat);
+    shin.position.set(side * 0.145, 0.19, -0.05);
+    shin.rotation.x = -0.26;
+    shin.castShadow = true;
+    dino.add(shin);
+
+    const footPad = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.052, 0.15), trexBodyMat);
+    footPad.position.set(side * 0.145, 0.086, 0.02);
+    footPad.castShadow = true;
+    dino.add(footPad);
+
+    // 3 forward dinosaur toes with ivory claws resting cleanly on plinth
+    for (const [tx, tz, tRot] of [
+      [-0.042, 0.095, -0.18],
+      [0, 0.11, 0],
+      [0.042, 0.095, 0.18],
+    ]) {
+      const toe = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.036, 0.075), trexBodyMat);
+      toe.position.set(side * 0.145 + tx, 0.078, tz);
+      toe.rotation.y = tRot;
+      dino.add(toe);
+
+      const claw = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.042, 4), trexClawMat);
+      claw.rotation.x = Math.PI / 2 + 0.15;
+      claw.position.set(side * 0.145 + tx * 1.15, 0.074, tz + 0.05);
+      dino.add(claw);
+    }
+  }
+
+  // Two iconic tiny T-Rex arms tucked close to chest with 2 miniature claws each!
+  for (const side of [-1, 1]) {
+    const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.026, 0.11, 6), trexBodyMat);
+    upperArm.position.set(side * 0.15, 0.56, 0.25);
+    upperArm.rotation.set(0.55, 0, side * 0.18);
+    dino.add(upperArm);
+
+    const foreArm = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.019, 0.1, 6), trexBodyMat);
+    foreArm.position.set(side * 0.145, 0.505, 0.31);
+    foreArm.rotation.set(1.28, -side * 0.18, 0);
+    dino.add(foreArm);
+
+    for (const cx of [-0.014, 0.014]) {
+      const handClaw = new THREE.Mesh(new THREE.ConeGeometry(0.009, 0.03, 4), trexClawMat);
+      handClaw.rotation.x = Math.PI / 2 + 0.35;
+      handClaw.position.set(side * 0.14 + cx, 0.49, 0.365);
+      dino.add(handClaw);
+    }
+  }
+
+  // Big iconic blocky T-Rex head + brow ridges + small glossy eyes + roaring jaw with white teeth!
+  const headGroup = new THREE.Group();
+  headGroup.position.set(0, 0.82, 0.3);
+  headGroup.rotation.x = 0.06;
+
+  // Wide muscular cranium + prominent boxy T-Rex upper snout
+  const cranium = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.23, 0.24), trexBodyMat);
+  cranium.position.set(0, 0.05, 0.02);
+  cranium.castShadow = true;
+  headGroup.add(cranium);
+
+  const upperSnout = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.175, 0.29), trexBodyMat);
+  upperSnout.position.set(0, 0.03, 0.24);
+  upperSnout.castShadow = true;
+  headGroup.add(upperSnout);
+
+  const snoutTip = new THREE.Mesh(new THREE.BoxGeometry(0.185, 0.145, 0.085), trexBodyMat);
+  snoutTip.position.set(0, 0.02, 0.39);
+  headGroup.add(snoutTip);
+
+  // Dark nasal bridge ridge & 2 nostrils
+  const nasalRidge = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.032, 0.28), trexRidgeMat);
+  nasalRidge.position.set(0, 0.125, 0.22);
+  headGroup.add(nasalRidge);
+
+  for (const side of [-1, 1]) {
+    // Prominent T-Rex brow ridge over each eye
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.048, 0.14), trexRidgeMat);
+    brow.position.set(side * 0.112, 0.15, 0.08);
+    brow.rotation.z = -side * 0.15;
+    headGroup.add(brow);
+
+    // Small expressive amber + black eye
+    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 8), trexEyeIrisMat);
+    iris.position.set(side * 0.132, 0.085, 0.095);
+    headGroup.add(iris);
+
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), trexEyePupilMat);
+    pupil.position.set(side * 0.154, 0.085, 0.105);
+    headGroup.add(pupil);
+
+    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.008, 6, 6), trexToothMat);
+    glint.position.set(side * 0.168, 0.098, 0.116);
+    headGroup.add(glint);
+
+    // Tiny dark nostril near tip of snout
+    const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 6), trexEyePupilMat);
+    nostril.position.set(side * 0.062, 0.07, 0.415);
+    headGroup.add(nostril);
+  }
+
+  // Upper jaw crisp white triangular teeth (both sides + front incisors)
+  for (const tz of [0.16, 0.22, 0.28, 0.34, 0.395]) {
+    for (const side of [-1, 1]) {
+      const uTooth = new THREE.Mesh(new THREE.ConeGeometry(0.017, 0.046, 4), trexToothMat);
+      uTooth.rotation.x = Math.PI;
+      uTooth.position.set(side * 0.086, -0.062, tz);
+      headGroup.add(uTooth);
+    }
+  }
+  for (const fx of [-0.04, 0, 0.04]) {
+    const fTooth = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.042, 4), trexToothMat);
+    fTooth.rotation.x = Math.PI;
+    fTooth.position.set(fx, -0.062, 0.415);
+    headGroup.add(fTooth);
+  }
+
+  // Hinged slightly-open roaring lower jaw + inner tongue + lower white teeth
+  const lowerJaw = new THREE.Group();
+  lowerJaw.position.set(0, -0.068, 0.08);
+  lowerJaw.rotation.x = 0.3;
+
+  const jawBone = new THREE.Mesh(new THREE.BoxGeometry(0.185, 0.075, 0.33), trexBodyMat);
+  jawBone.position.set(0, -0.025, 0.16);
+  jawBone.castShadow = true;
+  lowerJaw.add(jawBone);
+
+  const jawChin = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.032, 0.3), trexBellyMat);
+  jawChin.position.set(0, -0.062, 0.155);
+  lowerJaw.add(jawChin);
+
+  const tongue = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.03, 0.22), trexMouthMat);
+  tongue.position.set(0, 0.015, 0.14);
+  lowerJaw.add(tongue);
+
+  for (const tz of [0.11, 0.17, 0.23, 0.29]) {
+    for (const side of [-1, 1]) {
+      const lTooth = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.036, 4), trexToothMat);
+      lTooth.position.set(side * 0.072, 0.024, tz);
+      lowerJaw.add(lTooth);
+    }
+  }
+  headGroup.add(lowerJaw);
+  dino.add(headGroup);
+
   rossDesk.add(dino);
 
   // Ammonite spiral fossil disc
