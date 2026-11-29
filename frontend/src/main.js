@@ -14,7 +14,9 @@ import {
   ZONE_DEFINITIONS,
   getOfficeOverviewCamera,
 } from './3d/environment/OfficeLayout.js';
+import { LivingWorldEngine } from './engine/LivingWorldEngine.js';
 import { TopToolbar } from './ui/TopToolbar.js';
+import { BubbleOverlay } from './ui/BubbleOverlay.js';
 import { CharacterDock } from './ui/CharacterDock.js';
 import { StudioPanel } from './ui/StudioPanel.js';
 
@@ -25,7 +27,7 @@ function bootstrapApp() {
   const dockEl = document.getElementById('character-dock');
   const studioPanelEl = document.getElementById('studio-panel');
 
-  // Lightweight zone toast indicator
+  // Lightweight zone & event toast indicator
   const zoneToastEl = document.createElement('div');
   zoneToastEl.className = 'zone-toast';
   document.getElementById('app').appendChild(zoneToastEl);
@@ -50,7 +52,11 @@ function bootstrapApp() {
 
   // Build all 6 Vinyl Chibi Friends characters & place them at their personal work desks
   const characters = new Map();
-  const nameTagEls = new Map();
+  for (const id of CHARACTER_ORDER) {
+    const rig = createCharacter(id);
+    characters.set(id, rig);
+    sceneManager.scene.add(rig.root);
+  }
 
   function placeCharactersAtHomeDesks() {
     for (const id of CHARACTER_ORDER) {
@@ -58,8 +64,6 @@ function bootstrapApp() {
       const zoneDef = ZONE_DEFINITIONS[CHARACTER_HOME_ZONE[id]];
       if (!rig || !zoneDef) continue;
       rig.root.position.set(...zoneDef.standSpot);
-      // Angle characters warmly toward the front-center so their adorable chibi faces
-      // greet sếp Bông right away in the isometric overview!
       const yaw = Math.atan2(
         0 - zoneDef.standSpot[0] * 0.45,
         8.2 - zoneDef.standSpot[2]
@@ -68,19 +72,20 @@ function bootstrapApp() {
       rig.setTargetYaw(yaw);
     }
   }
-
-  for (const id of CHARACTER_ORDER) {
-    const rig = createCharacter(id);
-    characters.set(id, rig);
-    sceneManager.scene.add(rig.root);
-
-    const tag = document.createElement('div');
-    tag.className = 'char-name-tag';
-    tag.textContent = CHARACTER_META[id].name;
-    bubbleLayer.appendChild(tag);
-    nameTagEls.set(id, tag);
-  }
   placeCharactersAtHomeDesks();
+
+  // 2D Projected Speech Bubble & Name Tag Overlay
+  const bubbleOverlay = new BubbleOverlay(bubbleLayer, characters);
+
+  // Zero-Token Living World Engine (reads all 5 Friends × BoonGood JSON lore files)
+  const worldEngine = new LivingWorldEngine({
+    characters,
+    officeEnv,
+    sceneManager,
+    bubbleOverlay,
+    emotes,
+    onToast: showZoneToast,
+  });
 
   // Studio Inspect Mode (accessible anytime via TopToolbar "🎭 Studio")
   const studioController = new StudioInspectController({
@@ -106,30 +111,39 @@ function bootstrapApp() {
     characterDock.setSelected(null);
   }
 
-  function focusOfficeCharacter(characterId) {
+  function focusOfficeCharacter(characterId, { triggerPoke = false } = {}) {
     const rig = characters.get(characterId);
     if (!rig) return;
+
+    const alreadySelected = characterDock.selectedId === characterId;
     for (const [id, r] of characters.entries()) {
       r.setSelected(id === characterId);
     }
     officeEnv.highlightZone(null);
     characterDock.setSelected(characterId);
 
-    // Smooth camera focus gently in front of the selected character
-    const pos = rig.root.position;
-    const isMobile = window.innerWidth < 760;
-    const dir = new THREE.Vector3(0 - pos.x, 0, 1.5 - pos.z).normalize();
-    if (dir.lengthSq() < 0.01) dir.set(0, 0, 1);
+    // Smooth camera focus gently in front of the selected character (avoid re-gliding on rapid pokes)
+    if (!alreadySelected) {
+      const pos = rig.root.position;
+      const isMobile = window.innerWidth < 760;
+      const dir = new THREE.Vector3(0 - pos.x * 0.35, 0, 1).normalize();
 
-    const camPos = new THREE.Vector3(
-      pos.x + dir.x * (isMobile ? 4.2 : 3.4),
-      pos.y + (isMobile ? 2.1 : 1.85),
-      pos.z + dir.z * (isMobile ? 4.2 : 3.4)
-    );
-    const camTarget = new THREE.Vector3(pos.x, pos.y + 1.05, pos.z);
-    rig.lookAtWorldPoint(camPos);
-    sceneManager.focusCamera(camPos, camTarget, false);
-    showZoneToast(`${CHARACTER_META[characterId].fullName} · ${CHARACTER_META[characterId].role}`);
+      const dist = isMobile ? 4.5 : 3.8;
+      const camPos = new THREE.Vector3(
+        pos.x + dir.x * dist,
+        pos.y + (isMobile ? 2.35 : 2.1),
+        pos.z + dir.z * dist
+      );
+      const camTarget = new THREE.Vector3(pos.x, pos.y + 1.18, pos.z);
+      sceneManager.focusCamera(camPos, camTarget, false);
+      showZoneToast(`${CHARACTER_META[characterId].fullName} · ${CHARACTER_META[characterId].role}`);
+    }
+
+    if (triggerPoke) {
+      worldEngine.handleCharacterPoke(characterId);
+    } else if (!worldEngine._activeScene?.participants?.includes(characterId)) {
+      worldEngine.handleCharacterPoke(characterId);
+    }
   }
 
   function focusOfficeZone(zoneId) {
@@ -142,17 +156,24 @@ function bootstrapApp() {
     }
     characterDock.setSelected(null);
 
+    // Frame both the 3D zone prop AND the character gathering spot + overhead speech bubble
     const [zx, zy, zz] = def.position;
+    const [sx, , sz] = def.standSpot;
     const [ox, oy, oz] = def.cameraOffset;
+    const midX = zx * 0.52 + sx * 0.48;
+    const midZ = zz * 0.52 + sz * 0.48;
+
     sceneManager.focusCamera(
-      new THREE.Vector3(zx + ox, zy + oy, zz + oz),
-      new THREE.Vector3(zx, zy + 0.9, zz),
+      new THREE.Vector3(midX + ox * 1.18, zy + oy * 1.16, midZ + oz * 1.22),
+      new THREE.Vector3(midX, zy + 1.12, midZ),
       false
     );
-    showZoneToast(`📍 ${def.label}`);
+
+    worldEngine.handleZoneInteraction(zoneId);
   }
 
   function enterStudioMode() {
+    worldEngine.setPaused(true);
     officeEnv.setVisible(false);
     officeEnv.highlightZone(null);
     characterDock.hide();
@@ -167,13 +188,15 @@ function bootstrapApp() {
     studioPanel.hide();
     sceneManager.setStudioStageVisible(false);
     officeEnv.setVisible(true);
+    placeCharactersAtHomeDesks();
     characterDock.show();
     toolbar.setState({ studioActive: false });
     focusOfficeOverview(false);
+    worldEngine.setPaused(false);
   }
 
   const characterDock = new CharacterDock(dockEl, {
-    onSelectCharacter: (id) => focusOfficeCharacter(id),
+    onSelectCharacter: (id) => focusOfficeCharacter(id, { triggerPoke: false }),
     onResetOverview: () => focusOfficeOverview(false),
   });
 
@@ -198,7 +221,7 @@ function bootstrapApp() {
   characterDock.show();
   focusOfficeOverview(true);
 
-  // Raycast click picking for Characters & all 12 Office Zones
+  // Raycast click picking for Characters (3-level Poke!) & all 12 Office Zones
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   let pointerDownPos = null;
@@ -231,7 +254,7 @@ function bootstrapApp() {
         studioPanel.show();
         studioPanel.render();
       } else {
-        focusOfficeCharacter(id);
+        focusOfficeCharacter(id, { triggerPoke: true });
       }
       return;
     }
@@ -251,6 +274,8 @@ function bootstrapApp() {
     sceneManager,
     officeEnv,
     characters,
+    bubbleOverlay,
+    worldEngine,
     studioController,
     studioPanel,
     focusOfficeOverview,
@@ -261,7 +286,6 @@ function bootstrapApp() {
   };
 
   // Main 60fps animation loop
-  const projVec = new THREE.Vector3();
   let lastTime = performance.now();
 
   function tick(now) {
@@ -276,27 +300,17 @@ function bootstrapApp() {
     const width = canvasContainer.clientWidth || window.innerWidth;
     const height = canvasContainer.clientHeight || window.innerHeight;
 
+    worldEngine.update(dt);
     officeEnv.update(dt);
 
-    for (const [id, rig] of characters.entries()) {
+    for (const rig of characters.values()) {
       rig.update(dt);
-
-      const tag = nameTagEls.get(id);
-      if (tag) {
-        if (studioController.active && studioController.viewMode === 'portrait') {
-          tag.style.display = 'none';
-        } else {
-          rig.getWorldHeadTop(projVec);
-          projVec.project(sceneManager.camera);
-          const visible = projVec.z < 1;
-          tag.style.display = visible ? 'block' : 'none';
-          if (visible) {
-            tag.style.left = `${(projVec.x * 0.5 + 0.5) * width}px`;
-            tag.style.top = `${(-projVec.y * 0.5 + 0.5) * height}px`;
-          }
-        }
-      }
     }
+
+    bubbleOverlay.setStudioPortraitHidden(
+      studioController.active && studioController.viewMode === 'portrait'
+    );
+    bubbleOverlay.update(sceneManager.camera, width, height);
 
     emotes.update(dt);
     sceneManager.update(dt);
