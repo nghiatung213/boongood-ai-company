@@ -2,8 +2,52 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 /**
+ * Generates a warm atmospheric studio vignette gradient CanvasTexture so the 3D diorama
+ * floats in rich cozy depth instead of a stark white void.
+ */
+function createAtmosphereBackdrop(mode) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+
+  // Vertical base atmosphere gradient
+  const vGrad = ctx.createLinearGradient(0, 0, 0, 512);
+  if (mode === 'evening') {
+    vGrad.addColorStop(0, '#13101d');
+    vGrad.addColorStop(0.48, '#231b2e');
+    vGrad.addColorStop(1, '#1a131c');
+  } else {
+    vGrad.addColorStop(0, '#a38268');
+    vGrad.addColorStop(0.5, '#c7a483');
+    vGrad.addColorStop(1, '#8c694f');
+  }
+  ctx.fillStyle = vGrad;
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Warm central radial studio glow behind the Central Perk diorama
+  const rGrad = ctx.createRadialGradient(256, 232, 24, 256, 256, 330);
+  if (mode === 'evening') {
+    rGrad.addColorStop(0, 'rgba(130, 82, 68, 0.34)');
+    rGrad.addColorStop(0.55, 'rgba(54, 38, 66, 0.16)');
+    rGrad.addColorStop(1, 'rgba(10, 8, 16, 0.42)');
+  } else {
+    rGrad.addColorStop(0, 'rgba(247, 224, 193, 0.46)');
+    rGrad.addColorStop(0.6, 'rgba(196, 152, 114, 0.12)');
+    rGrad.addColorStop(1, 'rgba(72, 48, 34, 0.38)');
+  }
+  ctx.fillStyle = rGrad;
+  ctx.fillRect(0, 0, 512, 512);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
  * Core Three.js SceneManager with warm 3-point vinyl-figure lighting,
- * Day / Evening Chill lighting presets, and 60fps mobile pixelRatio cap.
+ * atmospheric Day / Evening Chill gradient backdrops, adaptive landscape FOV,
+ * smooth side-drawer view offset, and 60fps mobile pixelRatio cap.
  */
 export class SceneManager {
   constructor(container) {
@@ -11,12 +55,17 @@ export class SceneManager {
     this.lightingMode = 'day'; // 'day' | 'evening'
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#f3eadf');
+    this._bgTextures = {
+      day: createAtmosphereBackdrop('day'),
+      evening: createAtmosphereBackdrop('evening'),
+    };
+    this.scene.background = this._bgTextures.day;
 
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
+    const aspect = width / Math.max(1, height);
 
-    this.camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 80);
+    this.camera = new THREE.PerspectiveCamera(this._computeAdaptiveFov(aspect), aspect, 0.1, 80);
     this.camera.position.set(0, 2.35, 7.6);
 
     this.renderer = new THREE.WebGLRenderer({
@@ -43,15 +92,28 @@ export class SceneManager {
     this.controls.maxDistance = 24;
     this.controls.target.set(0, 0.95, 0);
 
-    // Smooth camera lerp state
+    // Smooth camera glide & drawer-aware optical offset state
     this._camGoalPos = null;
     this._camGoalTarget = null;
+    this._targetShiftX = 0; // Normalized optical horizontal shift (positive shifts scene left!)
+    this._currentShiftX = 0;
+    this._targetShiftY = 0; // Normalized optical vertical shift (positive shifts scene up!)
+    this._currentShiftY = 0;
 
     this._setupThreePointLights();
     this._setupStudioStage();
 
     this._onResizeBound = () => this.resize();
     window.addEventListener('resize', this._onResizeBound);
+  }
+
+  _computeAdaptiveFov(aspect) {
+    // Tighter, immersive architectural FOV on wide landscape phones (e.g. 956x440, aspect ~2.17)
+    // so the 3D office fills ~85-90% of the screen cleanly without excess margin.
+    if (aspect >= 1.95) return 31;
+    if (aspect >= 1.4) return 34;
+    if (aspect >= 1.0) return 37;
+    return 43; // Portrait mobile
   }
 
   _setupThreePointLights() {
@@ -91,7 +153,7 @@ export class SceneManager {
   }
 
   /**
-   * Warm vinyl studio backdrop stage used in Studio Inspect Mode (and Milestone 1 preview).
+   * Warm vinyl studio backdrop stage used in Studio Inspect Mode.
    */
   _setupStudioStage() {
     this.studioStage = new THREE.Group();
@@ -141,8 +203,10 @@ export class SceneManager {
 
   setLightingMode(mode) {
     this.lightingMode = mode === 'evening' ? 'evening' : 'day';
+    document.body.dataset.theme = this.lightingMode;
+
     if (this.lightingMode === 'evening') {
-      this.scene.background.set('#282028');
+      this.scene.background = this._bgTextures.evening;
       this.hemiLight.color.set('#b89fd6');
       this.hemiLight.groundColor.set('#4c3227');
       this.hemiLight.intensity = 0.72;
@@ -155,7 +219,7 @@ export class SceneManager {
       this.warmLampLight.intensity = 2.4;
       this.renderer.toneMappingExposure = 1.02;
     } else {
-      this.scene.background.set('#f3eadf');
+      this.scene.background = this._bgTextures.day;
       this.hemiLight.color.set('#fff7eb');
       this.hemiLight.groundColor.set('#d7bba0');
       this.hemiLight.intensity = 1.15;
@@ -170,16 +234,51 @@ export class SceneManager {
     }
   }
 
+  /**
+   * Smoothly offsets optical projection center when Side Drawer (landscape) or Bottom Sheet (portrait)
+   * is open, keeping the focused 3D character framed right in the unobstructed viewport zone.
+   */
+  setCameraViewShift(shiftX = 0, shiftY = 0) {
+    this._targetShiftX = shiftX;
+    this._targetShiftY = shiftY;
+  }
+
+  _applyViewOffset() {
+    const width = this.container.clientWidth || window.innerWidth;
+    const height = this.container.clientHeight || window.innerHeight;
+    if (Math.abs(this._currentShiftX) < 0.001 && Math.abs(this._currentShiftY) < 0.001) {
+      if (this.camera.view) {
+        this.camera.clearViewOffset();
+      }
+      return;
+    }
+    this.camera.setViewOffset(
+      width,
+      height,
+      this._currentShiftX * width,
+      this._currentShiftY * height,
+      width,
+      height
+    );
+  }
+
   focusCamera(position, target, instant = false) {
+    const posVec = position instanceof THREE.Vector3
+      ? position.clone()
+      : new THREE.Vector3(position.x, position.y, position.z);
+    const tgtVec = target instanceof THREE.Vector3
+      ? target.clone()
+      : new THREE.Vector3(target.x, target.y, target.z);
+
     if (instant) {
-      this.camera.position.copy(position);
-      this.controls.target.copy(target);
+      this.camera.position.copy(posVec);
+      this.controls.target.copy(tgtVec);
       this._camGoalPos = null;
       this._camGoalTarget = null;
       this.controls.update();
     } else {
-      this._camGoalPos = position.clone();
-      this._camGoalTarget = target.clone();
+      this._camGoalPos = posVec;
+      this._camGoalTarget = tgtVec;
     }
   }
 
@@ -191,7 +290,10 @@ export class SceneManager {
   resize() {
     const width = this.container.clientWidth || window.innerWidth;
     const height = this.container.clientHeight || window.innerHeight;
-    this.camera.aspect = width / height;
+    const aspect = width / Math.max(1, height);
+    this.camera.fov = this._computeAdaptiveFov(aspect);
+    this.camera.aspect = aspect;
+    this._applyViewOffset();
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height);
   }
@@ -210,6 +312,17 @@ export class SceneManager {
         this._camGoalTarget = null;
       }
     }
+
+    // Smooth optical shift interpolation for Side Drawer / Bottom Sheet
+    const shiftAlpha = 1 - Math.exp(-8.0 * safeDt);
+    const prevX = this._currentShiftX;
+    const prevY = this._currentShiftY;
+    this._currentShiftX += (this._targetShiftX - this._currentShiftX) * shiftAlpha;
+    this._currentShiftY += (this._targetShiftY - this._currentShiftY) * shiftAlpha;
+    if (Math.abs(this._currentShiftX - prevX) > 0.0002 || Math.abs(this._currentShiftY - prevY) > 0.0002) {
+      this._applyViewOffset();
+    }
+
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
   }

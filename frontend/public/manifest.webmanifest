@@ -1,18 +1,31 @@
 {
   "name": "Boongood × Friends — Living 3D Office",
   "short_name": "Boongood 3D",
-  "description": "Văn phòng ảo 3D tương tác 0-token cùng 6 nhân vật Friends dành cho sếp Bông.",
+  "description": "Văn phòng ảo 3D Central Perk × BoonGood tương tác 0-token với 6 nhân vật Friends dành cho sếp Bông.",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f2e8dc",
+  "background_color": "#9c795c",
   "theme_color": "#3d2b24",
   "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
     {
       "src": "./icons/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }

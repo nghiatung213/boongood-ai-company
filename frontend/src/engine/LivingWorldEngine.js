@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import { CHARACTER_META, CHARACTER_ORDER } from '../3d/characters/CharacterMeta.js';
-import { ALL_ZONE_IDS, CHARACTER_HOME_ZONE, ZONE_DEFINITIONS } from '../3d/environment/OfficeLayout.js';
+import {
+  ALL_ZONE_IDS,
+  CEO_APPROVAL_SPOT,
+  CHARACTER_HOME_ZONE,
+  ZONE_DEFINITIONS,
+} from '../3d/environment/OfficeLayout.js';
 import { LoreRepository } from './LoreRepository.js';
 import { ShuffleBag } from './ShuffleBag.js';
 import { WaypointNav } from './WaypointNav.js';
@@ -22,35 +27,46 @@ const AMBIENT_HANGOUT_ZONES = [
 ];
 
 /**
- * Zero-Token Living World Director Engine (Milestone 3).
+ * Zero-Token Living World Director Engine (Milestone 3 + Milestone 4 Audio & Autonomous Sync).
  * Drives autonomous Friends daily life, A* navigation, duo/group skits, mid_joiner sprint-ins,
  * Joey's delay_ms comedic beats, time-of-day greetings for sếp Bông, 12-zone prop scenes,
- * 3-level escalating poke reactions, and work-event celebrations — all at 0 API tokens.
+ * 3-level escalating poke reactions, work-event celebrations, and CEO Approval staging.
  */
 export class LivingWorldEngine {
-  constructor({ characters, officeEnv, sceneManager, bubbleOverlay, emotes, onToast }) {
+  constructor({
+    characters,
+    officeEnv,
+    sceneManager,
+    bubbleOverlay,
+    emotes,
+    audio = null,
+    getFollowedCharacterId = null,
+    onToast,
+  }) {
     this.characters = characters;
     this.officeEnv = officeEnv;
     this.sceneManager = sceneManager;
     this.bubbleOverlay = bubbleOverlay;
     this.emotes = emotes;
+    this.audio = audio;
+    this.getFollowedCharacterId = getFollowedCharacterId;
     this.onToast = onToast;
 
     this.lore = new LoreRepository();
     this.nav = new WaypointNav(characters);
 
     this.paused = false;
-    this.timeScale = 1.0; // Allows normal 1.0x play and fast-forward verification
+    this.timeScale = 1.0;
     this._elapsedMs = 0;
 
-    // Frame-driven pausable timers: { remainingMs, resolve, token }
+    // Frame-driven pausable timers: { remainingMs, resolve, checkValidFn }
     this._timers = [];
 
     // Scene token management for clean preemption when user clicks a prop or pokes
     this._sceneSeq = 0;
-    this._activeScene = null; // { token, type, participants }
+    this._activeScene = null;
 
-    // Per-character poke tracker & individual speech tokens
+    // Per-character poke tracker, individual speech tokens & locked agents (chat/autonomous)
     this._pokeTrackers = new Map();
     this._soloTokens = new Map();
     this._lockedCharacters = new Set();
@@ -236,6 +252,10 @@ export class LivingWorldEngine {
       badge,
       isThinking: false,
     });
+    if (this.bubbleOverlay.bubblesEnabled) {
+      this.audio?.playBubblePop();
+    }
+    this.audio?.speakCharacterLine(speakerId, line.text);
 
     speakerRig.getWorldHeadTop(this._tmpVec);
     this.emotes.burstForExpression(this._tmpVec, expr);
@@ -526,17 +546,16 @@ export class LivingWorldEngine {
     const spotByChar = new Map();
     orderedIds.forEach((id, idx) => spotByChar.set(id, spots[idx]));
 
-    // Ensure mid_joiner starts at a noticeable distance (>= 3.8m away) so their sprint-in is dramatic!
+    // Ensure mid_joiner starts at a noticeable distance (>= 3.6m away) so their sprint-in is dramatic!
     if (midJoinerId) {
       const joinerRig = this.characters.get(midJoinerId);
-      const targetSpot = spotByChar.get(midJoinerId).position;
-      if (joinerRig) {
+      const targetSpot = spotByChar.get(midJoinerId)?.position;
+      if (joinerRig && targetSpot) {
         const curDist = Math.hypot(
           joinerRig.root.position.x - targetSpot[0],
           joinerRig.root.position.z - targetSpot[1]
         );
         if (curDist < 3.6) {
-          // Stage mid-joiner over by the purple door or their home desk while others gather
           const altZone =
             zoneId === 'purple_door'
               ? CHARACTER_HOME_ZONE[midJoinerId] || 'coffee_counter'
@@ -554,6 +573,7 @@ export class LivingWorldEngine {
     await Promise.all(
       initialMembers.map((id) => {
         const sp = spotByChar.get(id);
+        if (!sp) return Promise.resolve(true);
         return this.nav.walkCharacterTo(id, sp.position, {
           lookTarget: sp.lookTarget,
           speedMultiplier: 1.28,
@@ -584,9 +604,7 @@ export class LivingWorldEngine {
         if (joinerRig) {
           if (style === 'slide_in_with_coffee') joinerRig.coffeeProp.visible = true;
           if (style === 'slide_in_with_guitar') joinerRig.guitarProp.visible = true;
-          this.onToast?.(
-            `🏃 ${CHARACTER_META[midJoinerId].name} bất ngờ chạy tới nhập hội!`
-          );
+          this.onToast?.(`🏃 ${CHARACTER_META[midJoinerId].name} bất ngờ chạy tới nhập hội!`);
         }
 
         // Initial members glance toward the incoming mid-joiner
@@ -596,10 +614,13 @@ export class LivingWorldEngine {
           }
         }
 
-        await this.nav.walkCharacterTo(midJoinerId, joinSpot.position, {
-          lookTarget: joinSpot.lookTarget,
-          speedMultiplier: dashSpeed,
-        });
+        if (joinSpot) {
+          await this.nav.walkCharacterTo(midJoinerId, joinSpot.position, {
+            lookTarget: joinSpot.lookTarget,
+            speedMultiplier: dashSpeed,
+            priorityFootstep: true,
+          });
+        }
 
         if (!isValid()) break;
         activeListeners.push(midJoinerId);
@@ -625,7 +646,6 @@ export class LivingWorldEngine {
 
   /**
    * 7. Work Event Reactions (on_task_start | on_approval_ready | on_saved_to_drive).
-   * Ready for both Milestone 3 verification and Milestone 4 Backend/Supabase Realtime!
    */
   async triggerWorkEvent(eventType, characterId) {
     if (this.paused) return null;
@@ -637,6 +657,12 @@ export class LivingWorldEngine {
       on_approval_ready: '📋 Chờ sếp Bông duyệt',
       on_saved_to_drive: '📁 Đã lưu Google Drive (0 token)',
     };
+
+    if (eventType === 'on_approval_ready') {
+      this.audio?.playNotificationTing('approval');
+    } else if (eventType === 'on_saved_to_drive') {
+      this.audio?.playNotificationTing('saved');
+    }
 
     const soloToken = this._nextSoloToken(characterId);
     const isValid = () => !this.paused && this._soloTokens.get(characterId) === soloToken;
@@ -657,6 +683,84 @@ export class LivingWorldEngine {
       this._relaxCharacterAfterSpeech(characterId, 'happy');
     }
     return reaction;
+  }
+
+  /**
+   * Synchronizes an agent's live 3D state & position for Autonomous Mode (WORKING / WAITING_APPROVAL / IDLE):
+   * - WORKING: pauses random wandering and sends character back to their personal work desk.
+   * - WAITING_APPROVAL: walks character out to the amber-lit CEO Sign-Off spot & fires `on_approval_ready` + ting!
+   * - IDLE: unlocks character to resume normal 0-token Central Perk life.
+   */
+  async syncAgentWorkState(characterId, nextState, { announce = true } = {}) {
+    const rig = this.characters.get(characterId);
+    if (!rig) return;
+    const prevState = rig.state;
+    rig.setAgentState(nextState);
+
+    // Update amber CEO Sign-Off beacon visibility based on whether ANY agent awaits approval
+    const anyWaiting = Array.from(this.characters.values()).some(
+      (r) => r.state === 'WAITING_APPROVAL'
+    );
+    this.officeEnv.setApprovalBeaconActive(anyWaiting);
+
+    if (nextState === 'WORKING' || nextState === 'COLLABORATING') {
+      if (this._activeScene?.participants?.includes(characterId)) {
+        this.cancelAllScenes();
+      }
+      this.setCharacterLocked(characterId, true);
+      const deskZone = ZONE_DEFINITIONS[CHARACTER_HOME_ZONE[characterId]];
+      if (deskZone) {
+        await this.nav.walkCharacterTo(characterId, [deskZone.standSpot[0], deskZone.standSpot[2]], {
+          lookTarget: [deskZone.lookTarget[0], deskZone.lookTarget[2]],
+          speedMultiplier: 1.35,
+          priorityFootstep: true,
+        });
+      }
+      rig.setExpression('obsessive_intense');
+      rig.setGesture('idle_talk');
+      if (announce && prevState !== 'WORKING') {
+        this.triggerWorkEvent('on_task_start', characterId);
+      }
+    } else if (nextState === 'WAITING_APPROVAL') {
+      if (this._activeScene?.participants?.includes(characterId)) {
+        this.cancelAllScenes();
+      }
+      this.setCharacterLocked(characterId, true);
+      // Offset gently if multiple agents are waiting simultaneously
+      const waitingList = CHARACTER_ORDER.filter(
+        (id) => this.characters.get(id)?.state === 'WAITING_APPROVAL'
+      );
+      const slotIdx = Math.max(0, waitingList.indexOf(characterId));
+      const offsetX = (slotIdx - (waitingList.length - 1) * 0.5) * 0.85;
+      const targetPos = [CEO_APPROVAL_SPOT.position[0] + offsetX, CEO_APPROVAL_SPOT.position[2]];
+
+      await this.nav.walkCharacterTo(characterId, targetPos, {
+        lookTarget: [CEO_APPROVAL_SPOT.lookTarget[0], CEO_APPROVAL_SPOT.lookTarget[2]],
+        speedMultiplier: 1.35,
+        priorityFootstep: true,
+      });
+      rig.setExpression('happy');
+      rig.setGesture('wave');
+      if (announce && prevState !== 'WAITING_APPROVAL') {
+        this.triggerWorkEvent('on_approval_ready', characterId);
+      }
+    } else {
+      this.setCharacterLocked(characterId, false);
+    }
+  }
+
+  /**
+   * Triggers celebratory 0-token `on_saved_to_drive` cheer from a free colleague in the office
+   * (or the active agent themselves if everyone else is busy).
+   */
+  celebrateDriveSave(sourceAgentId) {
+    this.audio?.playNotificationTing('saved');
+    const freePeers = Array.from(this.getAvailableSet()).filter((id) => id !== sourceAgentId);
+    const cheerId =
+      freePeers.length > 0
+        ? freePeers[Math.floor(Math.random() * freePeers.length)]
+        : sourceAgentId;
+    this.triggerWorkEvent('on_saved_to_drive', cheerId);
   }
 
   /**
@@ -717,7 +821,6 @@ export class LivingWorldEngine {
     this._directorCooldownMs -= dtMs;
     if (this._directorCooldownMs > 0) return;
 
-    // Schedule next cooldown before launching autonomous scene
     this._directorCooldownMs = 4600 + Math.random() * 3200;
 
     const availableCount = this.getAvailableSet().size;
@@ -745,7 +848,6 @@ export class LivingWorldEngine {
       for (const rig of this.characters.values()) {
         rig.update(stepSeconds);
       }
-      // Yield microtasks so async scene continuations (await _wait / walkCharacterTo) resume cleanly!
       await Promise.resolve();
       await Promise.resolve();
     }
@@ -758,8 +860,19 @@ export class LivingWorldEngine {
     this._elapsedMs += dtMs;
 
     if (!this.paused) {
-      // 1. Advance A* waypoint navigation
-      this.nav.update(scaledDt);
+      const followedId = this.getFollowedCharacterId?.() || null;
+
+      // 1. Advance A* waypoint navigation + selective distance-attenuated footstep SFX
+      this.nav.update(scaledDt, {
+        onFootstep: this.audio
+          ? (charId, worldPos, isPriority) => {
+              if (isPriority || (followedId && charId === followedId)) {
+                const d = this.sceneManager.camera.position.distanceTo(worldPos);
+                this.audio.playFootstep(d);
+              }
+            }
+          : null,
+      });
 
       // 2. Advance frame-driven pausable timers
       for (let i = this._timers.length - 1; i >= 0; i -= 1) {

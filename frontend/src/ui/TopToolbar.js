@@ -1,49 +1,86 @@
 /**
- * Minimal top toolbar: Brand mark, Day/Evening lighting toggle, Studio Inspect button.
+ * Ultra-slim Glassmorphism Top Toolbar designed for zero clutter on narrow landscape
+ * phones (e.g. iPhone 16 Pro Max 956×440), iPad, Desktop, and Portrait mobile.
  */
 export class TopToolbar {
-  constructor(container, { onToggleLighting, onToggleStudio }) {
+  constructor(container, { onToggleHub, onToggleQuickMute, onOpenSettings, onExitStudio }) {
     this.container = container;
-    this.onToggleLighting = onToggleLighting;
-    this.onToggleStudio = onToggleStudio;
-    this.lightingMode = 'day';
-    this.studioActive = true;
+    this.onToggleHub = onToggleHub;
+    this.onToggleQuickMute = onToggleQuickMute;
+    this.onOpenSettings = onOpenSettings;
+    this.onExitStudio = onExitStudio;
+
+    this.studioActive = false;
+    this.hubOpen = false;
+    this.audioMuted = false;
+    this.connectionMode = 'demo'; // 'demo' | 'live' | 'realtime'
+    this.pendingApprovals = 0;
+    this._lastKey = '';
+
     this.render();
   }
 
-  setState({ lightingMode, studioActive }) {
-    if (lightingMode !== undefined) this.lightingMode = lightingMode;
-    if (studioActive !== undefined) this.studioActive = studioActive;
+  setState(patch = {}) {
+    Object.assign(this, patch);
+    const key = `${this.studioActive}|${this.hubOpen}|${this.audioMuted}|${this.connectionMode}|${this.pendingApprovals}`;
+    if (key === this._lastKey) return;
+    this._lastKey = key;
     this.render();
   }
 
   render() {
-    const lightLabel = this.lightingMode === 'evening' ? '🌙 Tối chill' : '☀️ Ban ngày';
-    const subLabel = this.studioActive ? 'Studio Inspect' : 'Central Perk × BoonGood';
-    const studioBtnLabel = this.studioActive ? '🏢 Về Văn phòng' : '🎭 Studio';
+    const connMeta =
+      this.connectionMode === 'realtime'
+        ? { label: 'Live · RT', cls: 'status-live' }
+        : this.connectionMode === 'live'
+          ? { label: 'Live API', cls: 'status-live' }
+          : { label: 'Demo 0-Token', cls: 'status-demo' };
+
+    const audioIcon = this.audioMuted ? '🔇' : '🔊';
+    const approvalPill =
+      this.pendingApprovals > 0
+        ? `<span class="toolbar-alert-dot" title="Có ${this.pendingApprovals} bản nháp chờ sếp duyệt">${this.pendingApprovals}</span>`
+        : '';
+
     this.container.innerHTML = `
       <div class="toolbar-group">
         <div class="brand-pill">
           <span class="brand-mark" aria-hidden="true"></span>
           <h1 class="brand-title">Boongood × Friends</h1>
-          <span class="brand-sub">${subLabel}</span>
+          <button id="btn-connection-pill" class="conn-pill ${connMeta.cls}" type="button" title="Mở Cài đặt kết nối Backend & Supabase">
+            ${connMeta.label}
+          </button>
         </div>
       </div>
       <div class="toolbar-group">
-        <button id="btn-lighting-toggle" class="tool-btn" type="button" title="Đổi ánh sáng ngày / tối">
-          ${lightLabel}
-        </button>
-        <button id="btn-studio-toggle" class="tool-btn ${this.studioActive ? 'active' : ''}" type="button" title="Chuyển đổi Văn phòng 3D và chế độ Studio soi cận mặt">
-          ${studioBtnLabel}
-        </button>
+        ${
+          this.studioActive
+            ? `<button id="btn-exit-studio" class="tool-btn active" type="button">🏢 Về Văn phòng</button>`
+            : `
+              <button id="btn-quick-audio" class="tool-btn icon-only" type="button" aria-label="Bật hoặc tắt âm thanh" title="Bật / tắt âm thanh (BGM & SFX)">
+                ${audioIcon}
+              </button>
+              <button id="btn-hub-toggle" class="tool-btn ${this.hubOpen ? 'active' : ''}" type="button" aria-expanded="${this.hubOpen}" title="Mở thanh điều khiển tập trung">
+                <span>${this.hubOpen ? '✕' : '☰'}</span>
+                <span class="tool-btn-label">Điều khiển</span>
+                ${approvalPill}
+              </button>
+            `
+        }
       </div>
     `;
 
-    this.container.querySelector('#btn-lighting-toggle')?.addEventListener('click', () => {
-      this.onToggleLighting?.();
+    this.container.querySelector('#btn-connection-pill')?.addEventListener('click', () => {
+      this.onOpenSettings?.();
     });
-    this.container.querySelector('#btn-studio-toggle')?.addEventListener('click', () => {
-      this.onToggleStudio?.();
+    this.container.querySelector('#btn-quick-audio')?.addEventListener('click', () => {
+      this.onToggleQuickMute?.();
+    });
+    this.container.querySelector('#btn-hub-toggle')?.addEventListener('click', () => {
+      this.onToggleHub?.();
+    });
+    this.container.querySelector('#btn-exit-studio')?.addEventListener('click', () => {
+      this.onExitStudio?.();
     });
   }
 }

@@ -245,6 +245,9 @@ export class FaceTextureManager {
     } else if (expr === 'obsessive_intense') {
       opts.intenseGlint = true;
       opts.lidCover = Math.max(opts.lidCover, 0.14);
+    } else if (expr === 'thinking') {
+      opts.lidCover = Math.max(opts.lidCover, 0.22);
+      opts.gazeOffsetX = 9;
     }
 
     this._drawOpenChibiEye(ctx, LEFT_EYE_X, EYE_Y, scale * 1.14, { ...opts, side: -1 });
@@ -525,6 +528,9 @@ export class FaceTextureManager {
     } else if (expr === 'dreamy_sing') {
       drawSide(-1, -8, 6, 10);
       drawSide(1, -8, 6, 10);
+    } else if (expr === 'thinking') {
+      drawSide(-1, -12, -2, 13);
+      drawSide(1, 3, 6, 8);
     } else {
       drawSide(-1, 0, 2, 10);
       drawSide(1, 0, 2, 10);
@@ -596,6 +602,12 @@ export class FaceTextureManager {
       ctx.beginPath();
       ctx.moveTo(mx - 22, my + 2);
       ctx.quadraticCurveTo(mx + 4, my + 16, mx + 28, my - 6);
+      ctx.stroke();
+    } else if (expr === 'thinking') {
+      ctx.beginPath();
+      ctx.moveTo(mx - 14, my + 8);
+      ctx.quadraticCurveTo(mx - 2, my + 2, mx + 8, my + 8);
+      ctx.quadraticCurveTo(mx + 16, my + 12, mx + 22, my + 5);
       ctx.stroke();
     } else if (expr === 'shock') {
       ctx.fillStyle = '#993a40';

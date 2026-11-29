@@ -3,8 +3,9 @@ import { CHARACTER_META, CHARACTER_ORDER } from '../3d/characters/CharacterMeta.
 
 /**
  * 2D HTML Speech Bubble & Name Tag Overlay projected from 3D character head anchors.
- * Clamps horizontal & vertical screen coordinates so bubbles never clip off mobile portrait
- * or desktop edges, while shifting the tail arrow accurately toward the speaking character.
+ * Strictly clamps top/bottom/left/right inside dynamic safe viewport bounds so bubbles
+ * NEVER touch the top header bar, side rail, chat drawer, or edges — even on ultra-wide
+ * narrow landscape phones like iPhone 16 Pro Max (956×440).
  */
 export class BubbleOverlay {
   constructor(container, charactersMap) {
@@ -16,8 +17,22 @@ export class BubbleOverlay {
     this.bubbles = new Map();
     this.activeBubbleState = new Map(); // characterId -> { text, badge, isThinking }
     this.hiddenForStudioPortrait = false;
+    this.bubblesEnabled = true;
+    this.focusFilterCharId = null; // When ChatDrawer is open, suppress unrelated background banter bubbles
+
+    // Dynamic safe viewport insets updated by layout/drawer/rail state
+    this.safeInsets = {
+      top: 64,
+      bottom: 76,
+      left: 14,
+      right: 14,
+    };
 
     this._initDom();
+  }
+
+  setFocusFilter(characterId) {
+    this.focusFilterCharId = characterId || null;
   }
 
   _initDom() {
@@ -56,6 +71,22 @@ export class BubbleOverlay {
     this.hiddenForStudioPortrait = Boolean(hidden);
   }
 
+  setBubblesEnabled(enabled) {
+    this.bubblesEnabled = Boolean(enabled);
+    if (!this.bubblesEnabled) {
+      for (const bubble of this.bubbles.values()) {
+        bubble.classList.add('hidden');
+      }
+    }
+  }
+
+  setSafeInsets({ top, bottom, left, right } = {}) {
+    if (typeof top === 'number') this.safeInsets.top = top;
+    if (typeof bottom === 'number') this.safeInsets.bottom = bottom;
+    if (typeof left === 'number') this.safeInsets.left = left;
+    if (typeof right === 'number') this.safeInsets.right = right;
+  }
+
   /**
    * Displays a speech bubble above characterId.
    */
@@ -75,13 +106,16 @@ export class BubbleOverlay {
     }
 
     bubble.classList.toggle('thinking', Boolean(isThinking));
-    bubble.classList.remove('hidden');
-    // Restart pop-in keyframe smoothly
-    bubble.classList.remove('pop-in');
-    void bubble.offsetWidth;
-    bubble.classList.add('pop-in');
-
     this.activeBubbleState.set(characterId, { text, badge, isThinking });
+
+    if (this.bubblesEnabled && !this.hiddenForStudioPortrait) {
+      bubble.classList.remove('hidden');
+      bubble.classList.remove('pop-in');
+      void bubble.offsetWidth;
+      bubble.classList.add('pop-in');
+    } else {
+      bubble.classList.add('hidden');
+    }
   }
 
   hideBubble(characterId) {
@@ -114,10 +148,20 @@ export class BubbleOverlay {
   update(camera, viewportWidth, viewportHeight) {
     camera.updateMatrixWorld();
 
+    const isShortLandscape = viewportHeight <= 520 && viewportWidth > viewportHeight;
+    const isPortraitMobile = viewportWidth < 600 && viewportHeight >= viewportWidth;
+
+    const safeTop = Math.max(isShortLandscape ? 54 : 64, this.safeInsets.top);
+    const safeBottom = Math.max(isShortLandscape ? 16 : 24, this.safeInsets.bottom);
+    const safeLeft = Math.max(12, this.safeInsets.left);
+    const safeRight = Math.max(12, this.safeInsets.right);
+    const usableW = Math.max(160, viewportWidth - safeLeft - safeRight);
+
     for (const [id, rig] of this.characters.entries()) {
       const tag = this.nameTags.get(id);
       const bubble = this.bubbles.get(id);
-      const hasBubble = this.activeBubbleState.has(id);
+      const allowedByFocus = !this.focusFilterCharId || this.focusFilterCharId === id;
+      const hasBubble = this.activeBubbleState.has(id) && this.bubblesEnabled && allowedByFocus;
 
       if (this.hiddenForStudioPortrait) {
         if (tag) tag.style.display = 'none';
@@ -136,25 +180,46 @@ export class BubbleOverlay {
         bubble.classList.remove('hidden');
         if (tag) tag.style.display = 'none';
 
-        const isMobile = viewportWidth < 600;
-        const maxBubbleW = isMobile ? Math.min(256, viewportWidth - 24) : 296;
-        const halfW = Math.min(bubble.offsetWidth || maxBubbleW, maxBubbleW) * 0.5;
-        const margin = 12;
+        const maxBubbleW = isShortLandscape
+          ? Math.min(242, usableW - 12)
+          : isPortraitMobile
+            ? Math.min(250, usableW - 12)
+            : Math.min(288, usableW - 12);
 
-        const clampedX = Math.max(margin + halfW, Math.min(viewportWidth - margin - halfW, sx));
-        const clampedY = Math.max(72, Math.min(viewportHeight - 92, sy - 10));
+        const measuredW = bubble.offsetWidth || maxBubbleW;
+        const measuredH = bubble.offsetHeight || 78;
+        const halfW = Math.min(measuredW, maxBubbleW) * 0.5;
+
+        // Horizontal clamping strictly inside [safeLeft + halfW, viewportWidth - safeRight - halfW]
+        const minX = safeLeft + halfW;
+        const maxX = Math.max(minX, viewportWidth - safeRight - halfW);
+        const clampedX = Math.max(minX, Math.min(maxX, sx));
+
+        // Vertical clamping: CSS translates bubble up by (-100% - 10px), so its top edge is (top - measuredH - 10).
+        // Guarantee top edge >= safeTop AND bottom edge <= viewportHeight - safeBottom!
+        const minAnchorY = safeTop + measuredH + 12;
+        const maxAnchorY = Math.max(minAnchorY, viewportHeight - safeBottom);
+        const clampedY = Math.max(minAnchorY, Math.min(maxAnchorY, sy - 8));
+
         const tailOffset = Math.max(-halfW + 18, Math.min(halfW - 18, sx - clampedX));
 
+        bubble.style.maxWidth = `${Math.round(maxBubbleW)}px`;
         bubble.style.left = `${clampedX}px`;
         bubble.style.top = `${clampedY}px`;
         bubble.style.setProperty('--tail-offset', `${tailOffset}px`);
       } else {
-        if (bubble && !hasBubble) {
+        if (bubble) {
           bubble.classList.add('hidden');
         }
         if (tag) {
-          tag.style.display = inFront ? 'inline-flex' : 'none';
-          if (inFront) {
+          const tagInView =
+            inFront &&
+            sx >= safeLeft - 24 &&
+            sx <= viewportWidth - safeRight + 24 &&
+            sy >= safeTop + 16 &&
+            sy <= viewportHeight - safeBottom + 20;
+          tag.style.display = tagInView ? 'inline-flex' : 'none';
+          if (tagInView) {
             tag.style.left = `${sx}px`;
             tag.style.top = `${sy}px`;
           }

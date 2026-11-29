@@ -163,15 +163,59 @@ export const CHARACTER_HOME_ZONE = {
   phoebe: 'desk_phoebe',
 };
 
-export function getOfficeOverviewCamera(isMobile) {
-  if (isMobile) {
+/**
+ * Open floor CEO Sign-Off spot where AUTONOMOUS agents step forward when WAITING_APPROVAL.
+ */
+export const CEO_APPROVAL_SPOT = {
+  position: [-0.25, 0, 2.05],
+  lookTarget: [-0.25, 1.0, 8.5],
+};
+
+/**
+ * Adaptive overview camera tuned so the 16.4×12.2m office fills ~85–90% of landscape
+ * smartphone (e.g. 956×440), iPad (1180×820), desktop (1280×760), and portrait mobile screens.
+ */
+export function getOfficeOverviewCamera(width = window.innerWidth, height = window.innerHeight) {
+  const aspect = width / Math.max(1, height);
+
+  // Ultra-wide mobile landscape (e.g. iPhone 16 Pro Max 956×440, aspect ~2.17)
+  if (aspect >= 1.9) {
     return {
-      position: new THREE.Vector3(0.2, 13.8, 17.6),
-      target: new THREE.Vector3(0, 0.4, 0.2),
+      position: new THREE.Vector3(0.35, 10.6, 13.7),
+      target: new THREE.Vector3(0.05, 0.92, -0.55),
+    };
+  }
+  // Standard wide landscape (desktop 1280×760 & landscape tablets)
+  if (aspect >= 1.4) {
+    return {
+      position: new THREE.Vector3(0.35, 10.3, 13.3),
+      target: new THREE.Vector3(0.05, 0.85, -0.45),
+    };
+  }
+  // Square / iPad split-view
+  if (aspect >= 1.0) {
+    return {
+      position: new THREE.Vector3(0.35, 11.4, 14.5),
+      target: new THREE.Vector3(0, 0.5, -0.2),
+    };
+  }
+  // Portrait smartphone (e.g. 390×844)
+  return {
+    position: new THREE.Vector3(0.2, 13.6, 17.2),
+    target: new THREE.Vector3(0, 0.45, 0.2),
+  };
+}
+
+export function getSofaFocusCamera(width = window.innerWidth, height = window.innerHeight) {
+  const aspect = width / Math.max(1, height);
+  if (aspect >= 1.4) {
+    return {
+      position: new THREE.Vector3(1.55, 4.3, 6.2),
+      target: new THREE.Vector3(1.45, 0.9, -1.1),
     };
   }
   return {
-    position: new THREE.Vector3(0.4, 10.6, 13.8),
-    target: new THREE.Vector3(0, 0.55, -0.2),
+    position: new THREE.Vector3(1.55, 5.1, 7.6),
+    target: new THREE.Vector3(1.45, 0.85, -1.1),
   };
 }

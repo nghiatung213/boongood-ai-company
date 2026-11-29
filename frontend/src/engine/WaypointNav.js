@@ -149,6 +149,9 @@ export class WaypointNav {
     const [gc, gr] = this.worldToGrid(gx, gz);
     const startIdx = this._idx(sc, sr);
     const goalIdx = this._idx(gc, gr);
+    if (startIdx === goalIdx) {
+      return [[gx, gz]];
+    }
 
     const total = this.cols * this.rows;
     const gScore = new Float32Array(total).fill(Infinity);
@@ -177,9 +180,13 @@ export class WaypointNav {
           raw.push(this.gridToWorld(cc, cr));
           cur = cameFrom[cur];
         }
+        if (raw.length === 0) {
+          return [[gx, gz]];
+        }
         raw.reverse();
         raw[raw.length - 1] = [gx, gz];
-        return this._smoothPath([[sx, sz], ...raw]);
+        const smoothed = this._smoothPath([[sx, sz], ...raw]);
+        return smoothed.length > 0 ? smoothed : [[gx, gz]];
       }
 
       closed[current] = 1;
@@ -220,7 +227,8 @@ export class WaypointNav {
   }
 
   _smoothPath(points) {
-    if (points.length <= 2) return points.slice(1);
+    if (!points || points.length === 0) return [];
+    if (points.length <= 2) return points.length === 2 ? [points[1]] : [points[0]];
     const smoothed = [];
     let anchor = 0;
     while (anchor < points.length - 1) {
@@ -295,9 +303,13 @@ export class WaypointNav {
    * Directs a character to walk smoothly to (targetX, targetZ) and face lookTarget on arrival.
    * Returns a Promise resolved when the character arrives (or false if cancelled).
    */
-  walkCharacterTo(characterId, targetPos, { lookTarget = null, speedMultiplier = 1.0, onArrive = null } = {}) {
+  walkCharacterTo(
+    characterId,
+    targetPos,
+    { lookTarget = null, speedMultiplier = 1.0, onArrive = null, priorityFootstep = false } = {}
+  ) {
     const rig = this.characters.get(characterId);
-    if (!rig) return Promise.resolve(false);
+    if (!rig || !targetPos) return Promise.resolve(false);
 
     // Cancel any previous walk promise cleanly
     this.stopCharacter(characterId, false);
@@ -305,12 +317,13 @@ export class WaypointNav {
     const startX = rig.root.position.x;
     const startZ = rig.root.position.z;
     const waypoints = this.findPath(startX, startZ, targetPos[0], targetPos[1]);
+    if (!waypoints || waypoints.length === 0) {
+      return Promise.resolve(true);
+    }
 
     return new Promise((resolve) => {
-      const dist = Math.hypot(
-        waypoints[waypoints.length - 1][0] - startX,
-        waypoints[waypoints.length - 1][1] - startZ
-      );
+      const lastWp = waypoints[waypoints.length - 1];
+      const dist = Math.hypot(lastWp[0] - startX, lastWp[1] - startZ);
 
       if (dist < 0.14) {
         rig.setWalking(false, 1.0);
@@ -330,6 +343,8 @@ export class WaypointNav {
         onArrive,
         resolve,
         stuckTime: 0,
+        stepAccum: 0,
+        priorityFootstep: Boolean(priorityFootstep),
       });
       rig.setWalking(true, speedMultiplier);
     });
@@ -350,13 +365,13 @@ export class WaypointNav {
     return this.navStates.has(characterId);
   }
 
-  update(dt) {
+  update(dt, { onFootstep = null } = {}) {
     const safeDt = Math.min(dt, 0.08);
     const baseSpeed = 2.25; // meters/sec
 
     for (const [id, state] of Array.from(this.navStates.entries())) {
       const rig = this.characters.get(id);
-      if (!rig) {
+      if (!rig || !state.waypoints || state.wpIndex >= state.waypoints.length) {
         this.stopCharacter(id, false);
         continue;
       }
@@ -424,6 +439,15 @@ export class WaypointNav {
 
         rig.setTargetYaw(Math.atan2(vx, vz));
         rig.setWalking(true, state.speedMultiplier);
+
+        // Soft cadence callback for subtle footstep SFX
+        if (onFootstep) {
+          state.stepAccum += step;
+          if (state.stepAccum >= 0.62) {
+            state.stepAccum = 0;
+            onFootstep(id, pos, state.priorityFootstep);
+          }
+        }
 
         // Failsafe so no walk ever hangs if cornered
         if (state.stuckTime > 1.8) {

@@ -12,6 +12,11 @@
   width: 100%;
   height: 100%;
   touch-action: none;
+  background: radial-gradient(circle at 50% 45%, #c7a483 0%, #8e6b50 100%);
+}
+
+body[data-theme='evening'] #canvas-container {
+  background: radial-gradient(circle at 50% 45%, #2a2036 0%, #120d1a 100%);
 }
 
 #canvas-container canvas {
@@ -25,16 +30,16 @@
   inset: 0;
   pointer-events: none;
   overflow: hidden;
-  z-index: 10;
+  z-index: 12;
 }
 
-/* Top Toolbar */
+/* Slim Top Toolbar (respects Dynamic Island / Notch & safe areas) */
 #top-toolbar {
   position: absolute;
-  top: calc(12px + var(--safe-top));
-  left: 12px;
-  right: 12px;
-  z-index: 25;
+  top: calc(10px + var(--safe-top));
+  left: calc(12px + var(--safe-left));
+  right: calc(12px + var(--safe-right));
+  z-index: 26;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -45,23 +50,44 @@
 .toolbar-group {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   pointer-events: auto;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
-/* Character Dock (Bottom center on desktop / above safe area on mobile) */
+/* Centralized Collapsible Control Hub (Left Side Rail on Landscape / Top Drawer on Portrait) */
+#control-hub {
+  position: absolute;
+  left: calc(12px + var(--safe-left));
+  top: calc(56px + var(--safe-top));
+  bottom: calc(12px + var(--safe-bottom));
+  width: 274px;
+  max-width: calc(100vw - 24px - var(--safe-left) - var(--safe-right));
+  z-index: 32;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-glass-strong);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  transition: opacity 0.2s ease, transform 0.22s ease;
+}
+
+/* Portrait Character Dock (Bottom bar ONLY in Portrait mode; Landscape uses Collapsible Control Hub) */
 #character-dock {
   position: absolute;
   left: 50%;
-  bottom: calc(14px + var(--safe-bottom));
+  bottom: calc(12px + var(--safe-bottom));
   transform: translateX(-50%);
   z-index: 20;
-  display: flex;
+  display: none;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   padding: 6px 8px;
-  max-width: calc(100vw - 20px);
+  max-width: calc(100vw - 20px - var(--safe-left) - var(--safe-right));
   overflow-x: auto;
   scrollbar-width: none;
   background: var(--surface-glass);
@@ -76,18 +102,47 @@
   display: none;
 }
 
+/* Adaptive Chat Drawer — Default Landscape: Right Side Drawer (38–42% width) */
+#chat-sheet {
+  position: absolute;
+  top: calc(56px + var(--safe-top));
+  right: calc(12px + var(--safe-right));
+  bottom: calc(12px + var(--safe-bottom));
+  width: clamp(320px, 40vw, 430px);
+  max-width: calc(100vw - 24px - var(--safe-left) - var(--safe-right));
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-glass-strong);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  user-select: text;
+  transform: translateX(18px);
+  opacity: 0;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+
+#chat-sheet.open {
+  transform: translateX(0);
+  opacity: 1;
+}
+
 /* Studio Inspect Panel */
 #studio-panel {
   position: absolute;
-  right: 14px;
-  top: calc(68px + var(--safe-top));
-  bottom: calc(16px + var(--safe-bottom));
-  width: 328px;
+  right: calc(12px + var(--safe-right));
+  top: calc(56px + var(--safe-top));
+  bottom: calc(12px + var(--safe-bottom));
+  width: 318px;
   max-width: calc(100vw - 24px);
-  z-index: 30;
+  z-index: 34;
   display: flex;
   flex-direction: column;
-  background: var(--surface-glass);
+  background: var(--surface-glass-strong);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border-hairline);
@@ -96,11 +151,82 @@
   overflow: hidden;
 }
 
-@media (max-width: 760px) {
+/* Settings Modal */
+#settings-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(14px + var(--safe-top)) calc(14px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(14px + var(--safe-left));
+}
+
+/* Compact Landscape Smartphone (e.g. iPhone 16 Pro Max 956×440) */
+@media (orientation: landscape) and (max-height: 520px) {
+  #top-toolbar {
+    top: calc(6px + var(--safe-top));
+    left: calc(10px + var(--safe-left));
+    right: calc(10px + var(--safe-right));
+  }
+  #control-hub {
+    top: calc(46px + var(--safe-top));
+    bottom: calc(8px + var(--safe-bottom));
+    width: 276px;
+  }
+  #chat-sheet {
+    top: calc(46px + var(--safe-top));
+    bottom: calc(8px + var(--safe-bottom));
+    right: calc(10px + var(--safe-right));
+    width: clamp(316px, 41vw, 410px);
+  }
+  #studio-panel {
+    top: calc(46px + var(--safe-top));
+    bottom: calc(8px + var(--safe-bottom));
+    width: 288px;
+  }
+}
+
+/* Portrait Mode (Smartphone & Portrait Tablet): Bottom Sheet Chat + Bottom Character Dock */
+@media (max-aspect-ratio: 6/5) and (max-width: 900px) {
+  #character-dock {
+    display: flex;
+  }
+
+  #control-hub {
+    left: auto;
+    right: calc(10px + var(--safe-right));
+    top: calc(56px + var(--safe-top));
+    bottom: auto;
+    max-height: calc(100vh - 134px - var(--safe-top) - var(--safe-bottom));
+    width: min(300px, calc(100vw - 20px));
+  }
+
+  #chat-sheet {
+    top: auto;
+    left: calc(8px + var(--safe-left));
+    right: calc(8px + var(--safe-right));
+    bottom: calc(8px + var(--safe-bottom));
+    width: auto;
+    max-width: none;
+    height: 56vh;
+    max-height: calc(100vh - 68px - var(--safe-top));
+    border-radius: 22px;
+    transform: translateY(24px);
+  }
+
+  #chat-sheet.open {
+    transform: translateY(0);
+  }
+
+  #chat-sheet.expanded {
+    height: 78vh;
+  }
+
   #studio-panel {
     top: auto;
-    left: 10px;
-    right: 10px;
+    left: calc(10px + var(--safe-left));
+    right: calc(10px + var(--safe-right));
     bottom: calc(10px + var(--safe-bottom));
     width: auto;
     max-width: none;
