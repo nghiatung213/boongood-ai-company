@@ -38,32 +38,122 @@ function makeTextPlate(text, { width = 256, height = 96, bg = '#fff7df', fg = '#
 
 function createRugTexture() {
   const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
+  canvas.width = 512;
+  canvas.height = 512;
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#993d33';
-  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillRect(0, 0, 512, 512);
   ctx.strokeStyle = '#e6bd6b';
-  ctx.lineWidth = 10;
-  ctx.strokeRect(14, 14, 228, 228);
+  ctx.lineWidth = 20;
+  ctx.strokeRect(28, 28, 456, 456);
   ctx.strokeStyle = '#336154';
-  ctx.lineWidth = 6;
-  ctx.strokeRect(28, 28, 200, 200);
+  ctx.lineWidth = 12;
+  ctx.strokeRect(56, 56, 400, 400);
   // Central medallion diamond
   ctx.fillStyle = '#e8c780';
   ctx.beginPath();
-  ctx.moveTo(128, 64);
-  ctx.lineTo(192, 128);
-  ctx.lineTo(128, 192);
-  ctx.lineTo(64, 128);
+  ctx.moveTo(256, 128);
+  ctx.lineTo(384, 256);
+  ctx.lineTo(256, 384);
+  ctx.lineTo(128, 256);
   ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = '#477265';
+  ctx.fillStyle = '#f5e4bc';
   ctx.beginPath();
-  ctx.arc(128, 128, 28, 0, Math.PI * 2);
+  ctx.arc(256, 256, 68, 0, Math.PI * 2);
   ctx.fill();
+
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+
+  // Subtly weave the Boongood brand logo into the central medallion & visible front rug border (0 extra draw calls!)
+  const logoImg = new Image();
+  logoImg.crossOrigin = 'anonymous';
+  logoImg.onload = () => {
+    ctx.save();
+    ctx.globalAlpha = 0.42;
+    const dw = 108;
+    const dh = Math.round(dw * (logoImg.height / Math.max(1, logoImg.width)));
+    ctx.drawImage(logoImg, 256 - dw * 0.5, 256 - dh * 0.5, dw, dh);
+    // Subtle woven crest near front visible edge in front of coffee table
+    ctx.globalAlpha = 0.36;
+    const fw = 94;
+    const fh = Math.round(fw * (logoImg.height / Math.max(1, logoImg.width)));
+    ctx.fillStyle = 'rgba(245, 228, 188, 0.72)';
+    ctx.beginPath();
+    ctx.roundRect(256 - fw * 0.58, 414 - fh * 0.62, fw * 1.16, fh * 1.24, 14);
+    ctx.fill();
+    ctx.globalAlpha = 0.58;
+    ctx.drawImage(logoImg, 256 - fw * 0.5, 414 - fh * 0.5, fw, fh);
+    ctx.restore();
+    tex.needsUpdate = true;
+  };
+  logoImg.src = './assets/boongood.svg';
+  return tex;
+}
+
+function createCafeMenuBoardTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 320;
+  const ctx = canvas.getContext('2d');
+
+  // Deep chalkboard slate with subtle warm wooden border
+  ctx.fillStyle = '#212b26';
+  ctx.fillRect(0, 0, 256, 320);
+  ctx.strokeStyle = '#d9b56c';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(10, 10, 236, 300);
+
+  // Soft cream badge header for crisp Boongood logo imprint
+  ctx.fillStyle = 'rgba(255, 248, 234, 0.9)';
+  ctx.beginPath();
+  ctx.roundRect(26, 22, 204, 62, 10);
+  ctx.fill();
+
+  ctx.fillStyle = '#f4deb4';
+  ctx.font = 'bold 20px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('CENTRAL PERK MENU', 128, 114);
+
+  ctx.strokeStyle = 'rgba(244, 222, 180, 0.35)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(34, 128);
+  ctx.lineTo(222, 128);
+  ctx.stroke();
+
+  ctx.textAlign = 'left';
+  ctx.font = '600 17px "Be Vietnam Pro", sans-serif';
+  const items = [
+    ['Cappuccino', '$4'],
+    ['Rachel Latte', '$5'],
+    ['Monica Tart', '$6'],
+    ['BoonGood Mix', '★'],
+  ];
+  items.forEach(([name, price], i) => {
+    const y = 162 + i * 36;
+    ctx.fillStyle = '#faf0de';
+    ctx.fillText(name, 32, y);
+    ctx.fillStyle = '#f2c166';
+    ctx.textAlign = 'right';
+    ctx.fillText(price, 224, y);
+    ctx.textAlign = 'left';
+  });
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+
+  const logoImg = new Image();
+  logoImg.crossOrigin = 'anonymous';
+  logoImg.onload = () => {
+    const dw = 152;
+    const dh = Math.round(dw * (logoImg.height / Math.max(1, logoImg.width)));
+    ctx.drawImage(logoImg, 128 - dw * 0.5, 53 - dh * 0.5, dw, dh);
+    tex.needsUpdate = true;
+  };
+  logoImg.src = './assets/boongood.svg';
   return tex;
 }
 
@@ -577,6 +667,23 @@ export function buildSharedZones() {
   );
   glassDome.position.set(1.14, 1.13, 0.12);
   counterGroup.add(glassDome);
+
+  // Tabletop Central Perk × Boongood chalkboard menu stand on right-rear counter corner
+  const menuGroup = new THREE.Group();
+  menuGroup.position.set(1.48, 1.38, -0.32);
+  menuGroup.rotation.y = -0.22;
+  const menuFrame = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.56, 0.04), counterWoodMat);
+  menuGroup.add(menuFrame);
+  const menuFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.42, 0.52),
+    new THREE.MeshStandardMaterial({
+      map: createCafeMenuBoardTexture(),
+      roughness: 0.55,
+    })
+  );
+  menuFace.position.z = 0.022;
+  menuGroup.add(menuFace);
+  counterGroup.add(menuGroup);
 
   // Two cozy bar stools in front of counter
   for (const sx of [-0.75, 0.75]) {

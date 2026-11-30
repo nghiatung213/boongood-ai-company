@@ -45,7 +45,7 @@ export class TopToolbar {
     this.container.innerHTML = `
       <div class="toolbar-group">
         <div class="brand-pill">
-          <span class="brand-mark" aria-hidden="true"></span>
+          <img class="brand-logo-img" src="./assets/boongood.svg" alt="" aria-hidden="true" />
           <h1 class="brand-title">Boongood × Friends</h1>
           <button id="btn-connection-pill" class="conn-pill ${connMeta.cls}" type="button" title="Mở Cài đặt kết nối Backend & Supabase">
             ${connMeta.label}

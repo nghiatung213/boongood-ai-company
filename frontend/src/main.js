@@ -647,8 +647,11 @@ function bootstrapApp() {
   }
 
   // Raycast click picking for Characters (Open Chat + Poke) & all 12 Office Zones
+  // Pre-cache target root arrays once to avoid per-tap allocations (threejs-performance).
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
+  const characterRoots = Array.from(characters.values()).map((r) => r.root);
+  const zoneRaycastTargets = officeEnv.getRaycastTargets();
   let pointerDownPos = null;
 
   canvasContainer.addEventListener('pointerdown', (e) => {
@@ -667,10 +670,7 @@ function bootstrapApp() {
     raycaster.setFromCamera(pointer, sceneManager.camera);
 
     // Priority 1: Characters
-    const charHits = raycaster.intersectObjects(
-      Array.from(characters.values()).map((r) => r.root),
-      true
-    );
+    const charHits = raycaster.intersectObjects(characterRoots, true);
     const hitChar = charHits.find((h) => h.object.userData?.characterId);
     if (hitChar) {
       const id = hitChar.object.userData.characterId;
@@ -684,9 +684,9 @@ function bootstrapApp() {
       return;
     }
 
-    // Priority 2: 12 Office Zones (only when not in Studio Mode)
+    // Priority 2: 12 Office Zones (only when not in Studio Mode — excludes NYC exterior backdrop)
     if (!studioController.active) {
-      const zoneHits = raycaster.intersectObjects(officeEnv.getRaycastTargets(), true);
+      const zoneHits = raycaster.intersectObjects(zoneRaycastTargets, true);
       const hitZone = zoneHits.find((h) => h.object.userData?.zoneId);
       if (hitZone) {
         focusOfficeZone(hitZone.object.userData.zoneId);
@@ -694,7 +694,7 @@ function bootstrapApp() {
     }
   });
 
-  // Debug & automated verification hook
+  // Debug & automated verification hook (includes live threejs-performance render stats)
   window.__BOONGOOD_APP__ = {
     sceneManager,
     officeEnv,
@@ -715,15 +715,23 @@ function bootstrapApp() {
     focusOfficeZone,
     enterStudioMode,
     exitStudioMode,
+    getRenderStats: () => sceneManager.getRenderStats(),
   };
 
-  // Main 60fps animation loop
+  // Warm shader programs asynchronously when supported (zero warning on browsers without the extension)
+  if (
+    sceneManager.renderer.extensions?.has?.('KHR_parallel_shader_compile') &&
+    typeof sceneManager.renderer.compileAsync === 'function'
+  ) {
+    sceneManager.renderer.compileAsync(sceneManager.scene, sceneManager.camera).catch(() => {});
+  }
+
+  // Main 60fps animation loop via renderer.setAnimationLoop (threejs-performance standard)
   const followTargetVec = new THREE.Vector3();
   const followCamVec = new THREE.Vector3();
   let lastTime = performance.now();
 
   function tick(now) {
-    requestAnimationFrame(tick);
     if (document.hidden) {
       lastTime = now;
       return;
@@ -763,7 +771,14 @@ function bootstrapApp() {
     sceneManager.update(dt);
   }
 
-  requestAnimationFrame(tick);
+  sceneManager.renderer.setAnimationLoop(tick);
+
+  // Release GPU buffers & textures cleanly when unloading
+  window.addEventListener('pagehide', () => {
+    realtimeBridge.disconnect?.();
+    officeEnv.dispose();
+    sceneManager.dispose();
+  });
 }
 
 bootstrapApp();

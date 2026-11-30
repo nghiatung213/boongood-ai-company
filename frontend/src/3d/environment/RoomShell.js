@@ -1,5 +1,8 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { OFFICE_BOUNDS } from './OfficeLayout.js';
+import { buildBoongoodWallSign } from './BoongoodSignBuilder.js';
+import { disposeObject3D } from '../utils/dispose.js';
 
 function createWoodFloorTexture() {
   const canvas = document.createElement('canvas');
@@ -78,114 +81,12 @@ function createBrickWallTexture() {
   return tex;
 }
 
-function createCafeSignTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 160;
-  const ctx = canvas.getContext('2d');
-
-  // Deep forest-green Central Perk sign board with gold trim
-  ctx.fillStyle = '#1f4a3a';
-  ctx.beginPath();
-  ctx.roundRect(8, 8, 496, 144, 24);
-  ctx.fill();
-
-  ctx.strokeStyle = '#e8c166';
-  ctx.lineWidth = 7;
-  ctx.stroke();
-
-  ctx.fillStyle = '#fdf4e1';
-  ctx.font = 'bold 42px Georgia, serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('CENTRAL PERK', 256, 72);
-
-  ctx.fillStyle = '#f2b85c';
-  ctx.font = '600 22px "Be Vietnam Pro", sans-serif';
-  ctx.fillText('×  BOONGOOD STUDIO  ×', 256, 118);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function createSkyCanvasTexture(mode) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  const grad = ctx.createLinearGradient(0, 0, 0, 256);
-
-  if (mode === 'evening') {
-    grad.addColorStop(0, '#1e1b3a');
-    grad.addColorStop(0.55, '#463059');
-    grad.addColorStop(1, '#c7704c');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 256, 256);
-
-    // Twinkling stars + warm NYC apartment silhouette
-    ctx.fillStyle = '#fff5cf';
-    for (const [sx, sy, sr] of [
-      [34, 34, 2.2],
-      [92, 22, 1.8],
-      [152, 46, 2.5],
-      [212, 28, 2.0],
-      [184, 78, 1.6],
-      [62, 72, 1.5],
-    ]) {
-      ctx.beginPath();
-      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    // Distant NYC warm lit windows
-    ctx.fillStyle = '#251e34';
-    ctx.fillRect(0, 152, 74, 104);
-    ctx.fillRect(80, 132, 92, 124);
-    ctx.fillRect(178, 160, 78, 96);
-    ctx.fillStyle = '#ffd57e';
-    for (let r = 0; r < 4; r += 1) {
-      for (let c = 0; c < 3; c += 1) {
-        if ((r + c) % 2 === 0) ctx.fillRect(12 + c * 20, 164 + r * 20, 10, 12);
-        if ((r + c) % 3 !== 1) ctx.fillRect(92 + c * 26, 146 + r * 22, 12, 14);
-        if ((r + c) % 2 === 1) ctx.fillRect(188 + c * 22, 172 + r * 20, 10, 12);
-      }
-    }
-  } else {
-    grad.addColorStop(0, '#8cc8eb');
-    grad.addColorStop(0.65, '#d6ecf7');
-    grad.addColorStop(1, '#fff3dc');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 256, 256);
-
-    // Soft sunny clouds & Greenwich Village skyline silhouette
-    ctx.fillStyle = 'rgba(255, 253, 248, 0.85)';
-    for (const [cx, cy, cr] of [
-      [58, 62, 22],
-      [80, 58, 26],
-      [104, 64, 20],
-      [184, 84, 20],
-      [206, 80, 24],
-    ]) {
-      ctx.beginPath();
-      ctx.arc(cx, cy, cr, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.fillStyle = '#d4b8a6';
-    ctx.fillRect(0, 168, 72, 88);
-    ctx.fillRect(82, 150, 90, 106);
-    ctx.fillRect(180, 174, 76, 82);
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
 /**
  * Builds the architectural diorama shell:
  * - Warm oak plank floor + exterior diorama slab
- * - Left & Back-Left lavender walls (Monica's Apartment #20)
- * - Back-Right exposed warm brick wall (Central Perk corner + hanging sign)
- * - Large framed NYC window (switches Day sky <-> Evening starry skyline)
+ * - Left & Back-Left lavender walls (Monica's Apartment #20, pierced cleanly for NYC window)
+ * - Back-Right exposed warm brick wall (Central Perk corner + 3D extruded Boongood × Friends sign)
+ * - See-through framed NYC window with subtle Day sunbeam shaft revealing 3D Greenwich Village
  * - Warm wall sconces that glow softly in Evening Chill mode
  */
 export function buildRoomShell() {
@@ -234,12 +135,41 @@ export function buildRoomShell() {
   });
 
   // 2. Back Wall Left Segment (Monica's Purple Apartment Zone: X = -8.2 to +2.0)
+  // Pierced cleanly around the NYC Window opening (X: -1.375..+1.275, Y: 1.375..3.525)
+  // and merged into ONE single static draw call so you can see real 3D Greenwich Village outside!
   const backLeftW = 10.2;
-  const backLeftWall = new THREE.Mesh(
-    new THREE.BoxGeometry(backLeftW, wallHeight, 0.24),
-    monicaWallMat
-  );
-  backLeftWall.position.set(-halfW + backLeftW / 2, wallHeight / 2, -halfD);
+  const winCenterX = -0.05;
+  const winCenterY = 2.45;
+  const winW = 2.65;
+  const winH = 2.15;
+  const winMinX = winCenterX - winW * 0.5; // -1.375
+  const winMaxX = winCenterX + winW * 0.5; // +1.275
+  const winMinY = winCenterY - winH * 0.5; // 1.375
+  const winMaxY = winCenterY + winH * 0.5; // 3.525
+  const wallDepth = 0.24;
+
+  const wallPieces = [];
+  const pushWallPiece = (pw, ph, px, py) => {
+    const g = new THREE.BoxGeometry(pw, ph, wallDepth);
+    g.translate(px, py, -halfD);
+    wallPieces.push(g);
+  };
+  // Left of window (-8.2 .. -1.375)
+  const leftSegW = winMinX - -halfW;
+  pushWallPiece(leftSegW, wallHeight, -halfW + leftSegW * 0.5, wallHeight * 0.5);
+  // Right of window (+1.275 .. +2.0)
+  const rightSegXEnd = -halfW + backLeftW;
+  const rightSegW = rightSegXEnd - winMaxX;
+  pushWallPiece(rightSegW, wallHeight, winMaxX + rightSegW * 0.5, wallHeight * 0.5);
+  // Below window sill (0 .. 1.375)
+  pushWallPiece(winW, winMinY, winCenterX, winMinY * 0.5);
+  // Above window header (3.525 .. 4.5)
+  const topSegH = wallHeight - winMaxY;
+  pushWallPiece(winW, topSegH, winCenterX, winMaxY + topSegH * 0.5);
+
+  const mergedBackLeftGeom = mergeGeometries(wallPieces, false);
+  for (const g of wallPieces) g.dispose();
+  const backLeftWall = new THREE.Mesh(mergedBackLeftGeom, monicaWallMat);
   backLeftWall.receiveShadow = true;
   group.add(backLeftWall);
 
@@ -309,30 +239,56 @@ export function buildRoomShell() {
   backCrown.position.set(0, wallHeight - 0.04, -halfD + 0.12);
   group.add(backCrown);
 
-  // 5. Large NYC Framed Window on Back Wall (X = -0.1, Y = 2.45)
+  // 5. Large Real See-Through NYC Framed Window on Back Wall (X = -0.05, Y = 2.45)
   const winGroup = new THREE.Group();
-  winGroup.position.set(-0.05, 2.45, -halfD + 0.13);
+  winGroup.position.set(winCenterX, winCenterY, -halfD + 0.02);
 
-  const daySkyTex = createSkyCanvasTexture('day');
-  const eveningSkyTex = createSkyCanvasTexture('evening');
+  // Light low-cost translucent window glass pane (reveals 3D Greenwich Village street & sky behind!)
   const windowGlassMat = new THREE.MeshStandardMaterial({
-    map: daySkyTex,
-    emissive: '#ffffff',
-    emissiveMap: daySkyTex,
-    emissiveIntensity: 0.45,
-    roughness: 0.2,
+    color: '#d9eeff',
+    transparent: true,
+    opacity: 0.15,
+    roughness: 0.12,
+    metalness: 0.15,
+    depthWrite: false,
   });
-  const glassPane = new THREE.Mesh(new THREE.PlaneGeometry(2.65, 2.15), windowGlassMat);
+  const glassPane = new THREE.Mesh(new THREE.PlaneGeometry(winW, winH), windowGlassMat);
   winGroup.add(glassPane);
 
-  // Window mullions & sill
+  // Warm diagonal afternoon sunbeam pouring onto the floor through the NYC window (Day mode only)
+  const sunbeamCanvas = document.createElement('canvas');
+  sunbeamCanvas.width = 128;
+  sunbeamCanvas.height = 256;
+  const sctx = sunbeamCanvas.getContext('2d');
+  const sgrad = sctx.createLinearGradient(0, 0, 0, 256);
+  sgrad.addColorStop(0, 'rgba(255, 232, 182, 0.28)');
+  sgrad.addColorStop(0.55, 'rgba(255, 224, 168, 0.11)');
+  sgrad.addColorStop(1, 'rgba(255, 220, 160, 0.0)');
+  sctx.fillStyle = sgrad;
+  sctx.fillRect(0, 0, 128, 256);
+  const sunbeamTex = new THREE.CanvasTexture(sunbeamCanvas);
+  sunbeamTex.colorSpace = THREE.SRGBColorSpace;
+  const sunbeamMat = new THREE.MeshBasicMaterial({
+    map: sunbeamTex,
+    transparent: true,
+    opacity: 0.85,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+  });
+  const sunbeamMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.45, 3.6), sunbeamMat);
+  sunbeamMesh.position.set(0.32, -1.05, 1.48);
+  sunbeamMesh.rotation.set(-Math.PI * 0.36, 0, -0.1);
+  winGroup.add(sunbeamMesh);
+
+  // Window mullions & sill (recessed deep enough to cover the 0.24m pierced wall opening cleanly)
   const frameBorders = [
-    [2.85, 0.12, 0.12, 0, 1.1, 0.04],
-    [2.95, 0.14, 0.2, 0, -1.12, 0.08],
-    [0.12, 2.25, 0.12, -1.36, 0, 0.04],
-    [0.12, 2.25, 0.12, 1.36, 0, 0.04],
-    [0.07, 2.18, 0.07, 0, 0, 0.04],
-    [2.68, 0.07, 0.07, 0, 0.08, 0.04],
+    [2.88, 0.14, 0.32, 0, 1.1, 0.02],
+    [2.98, 0.15, 0.38, 0, -1.12, 0.05],
+    [0.14, 2.28, 0.32, -1.36, 0, 0.02],
+    [0.14, 2.28, 0.32, 1.36, 0, 0.02],
+    [0.07, 2.18, 0.09, 0, 0, 0.06],
+    [2.68, 0.07, 0.09, 0, 0.08, 0.06],
   ];
   for (const [fw, fh, fd, fx, fy, fz] of frameBorders) {
     const bar = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, fd), trimWhiteMat);
@@ -346,37 +302,29 @@ export function buildRoomShell() {
       new THREE.CylinderGeometry(0.11, 0.08, 0.16, 12),
       new THREE.MeshStandardMaterial({ color: '#c46c47', roughness: 0.75 })
     );
-    pot.position.set(px, -0.97, 0.12);
+    pot.position.set(px, -0.97, 0.15);
     winGroup.add(pot);
     const foliage = new THREE.Mesh(
       new THREE.DodecahedronGeometry(0.14, 0),
       new THREE.MeshStandardMaterial({ color: '#588c5c', roughness: 0.75 })
     );
-    foliage.position.set(px, -0.83, 0.12);
+    foliage.position.set(px, -0.83, 0.15);
     winGroup.add(foliage);
   }
   group.add(winGroup);
 
-  // 6. Central Perk × BoonGood café sign mounted on brick wall
-  const signMat = new THREE.MeshStandardMaterial({
-    map: createCafeSignTexture(),
-    emissive: '#f5cb78',
-    emissiveMap: createCafeSignTexture(),
-    emissiveIntensity: 0.12,
-    roughness: 0.4,
-  });
-  const signBoard = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.9, 0.09), signMat);
-  signBoard.position.set(5.1, 3.35, -halfD + 0.16);
-  signBoard.castShadow = true;
-  group.add(signBoard);
+  // 6. Hero 3D "BOONGOOD × FRIENDS" Extruded SVG Signboard mounted prominently on Brick Wall
+  const boongoodSign = buildBoongoodWallSign();
+  boongoodSign.group.position.set(5.1, 3.16, -halfD + 0.16);
+  group.add(boongoodSign.group);
 
   // 7. Cozy Warm Wall Sconces (glow richly in Evening Chill mode!)
   const bulbMaterials = [];
   const eveningPointLights = [];
   const sconcePositions = [
     [-4.55, 2.85, -halfD + 0.2],
-    [3.1, 2.85, -halfD + 0.2],
-    [7.15, 2.85, -halfD + 0.2],
+    [2.95, 2.85, -halfD + 0.2],
+    [7.25, 2.85, -halfD + 0.2],
     [-halfW + 0.2, 2.85, -0.8],
   ];
 
@@ -455,20 +403,25 @@ export function buildRoomShell() {
 
   return {
     group,
+    boongoodSign,
     setLightingMode(mode) {
       const isEvening = mode === 'evening';
-      windowGlassMat.map = isEvening ? eveningSkyTex : daySkyTex;
-      windowGlassMat.emissiveMap = isEvening ? eveningSkyTex : daySkyTex;
-      windowGlassMat.emissiveIntensity = isEvening ? 0.92 : 0.42;
-      windowGlassMat.needsUpdate = true;
+      windowGlassMat.color.set(isEvening ? '#394675' : '#d9eeff');
+      windowGlassMat.opacity = isEvening ? 0.18 : 0.15;
+      sunbeamMesh.visible = !isEvening;
 
-      signMat.emissiveIntensity = isEvening ? 0.72 : 0.12;
+      boongoodSign.setLightingMode(mode);
+
       for (const bm of bulbMaterials) {
         bm.emissiveIntensity = isEvening ? 1.55 : 0.18;
       }
       for (const pt of eveningPointLights) {
         pt.intensity = isEvening ? 3.2 : 0;
       }
+    },
+    dispose() {
+      boongoodSign.dispose();
+      disposeObject3D(group);
     },
   };
 }

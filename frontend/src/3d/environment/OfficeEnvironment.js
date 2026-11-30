@@ -2,12 +2,15 @@ import * as THREE from 'three';
 import { buildRoomShell } from './RoomShell.js';
 import { buildSharedZones } from './SharedZonesBuilder.js';
 import { buildWorkDesks } from './WorkDesksBuilder.js';
+import { buildNycBackdrop } from './NycBackdropBuilder.js';
 import { ALL_ZONE_IDS, CEO_APPROVAL_SPOT, ZONE_DEFINITIONS } from './OfficeLayout.js';
+import { disposeObject3D } from '../utils/dispose.js';
 
 /**
- * Unified 12-zone "Central Perk × Monica's Apartment" 3D Office Environment.
+ * Unified 12-zone "Central Perk × Monica's Apartment" 3D Office Environment
+ * framed inside a Stylized Low-Poly Greenwich Village / New York City exterior.
  * Supports Day / Evening Chill lighting transitions, animated props (Chick & Duck, Secret Closet),
- * CEO amber approval beacon, and full raycast picking across all 12 zone_ids.
+ * CEO amber approval beacon, 3D Boongood × Friends SVG sign, and full raycast picking across all 12 zone_ids.
  */
 export class OfficeEnvironment {
   constructor() {
@@ -17,7 +20,10 @@ export class OfficeEnvironment {
     this.roomShell = buildRoomShell();
     this.sharedZones = buildSharedZones();
     this.workDesks = buildWorkDesks();
+    this.nycBackdrop = buildNycBackdrop();
+    this.boongoodSign = this.roomShell.boongoodSign;
 
+    this.group.add(this.nycBackdrop.group);
     this.group.add(this.roomShell.group);
     this.group.add(this.sharedZones.group);
     this.group.add(this.workDesks.group);
@@ -78,11 +84,19 @@ export class OfficeEnvironment {
 
   setVisible(visible) {
     this.group.visible = Boolean(visible);
+    this.nycBackdrop.setVisible(Boolean(visible));
   }
 
   setLightingMode(mode) {
     this.roomShell.setLightingMode(mode);
     this.workDesks.setLightingMode(mode);
+    this.nycBackdrop.setLightingMode(mode);
+  }
+
+  dispose() {
+    this.roomShell.dispose?.();
+    this.nycBackdrop.dispose?.();
+    disposeObject3D(this.group);
   }
 
   setApprovalBeaconActive(active) {

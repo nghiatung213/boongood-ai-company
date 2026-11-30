@@ -60,12 +60,18 @@ export class SceneManager {
       evening: createAtmosphereBackdrop('evening'),
     };
     this.scene.background = this._bgTextures.day;
+    this._fogs = {
+      day: new THREE.FogExp2('#e4cdb6', 0.0145),
+      evening: new THREE.FogExp2('#1c162e', 0.0175),
+    };
+    this.scene.fog = this._fogs.day;
+    this._studioActive = false;
 
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
     const aspect = width / Math.max(1, height);
 
-    this.camera = new THREE.PerspectiveCamera(this._computeAdaptiveFov(aspect), aspect, 0.1, 80);
+    this.camera = new THREE.PerspectiveCamera(this._computeAdaptiveFov(aspect), aspect, 0.1, 140);
     this.camera.position.set(0, 2.35, 7.6);
 
     this.renderer = new THREE.WebGLRenderer({
@@ -79,7 +85,7 @@ export class SceneManager {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.06;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
     container.appendChild(this.renderer.domElement);
 
@@ -121,14 +127,15 @@ export class SceneManager {
     this.hemiLight = new THREE.HemisphereLight('#fff7eb', '#d7bba0', 1.15);
     this.scene.add(this.hemiLight);
 
-    // 2. Key directional sunlight from upper front-right (soft vinyl figure modeling)
+    // 2. Key directional sunlight from upper front-right (tightened frustum for crisp mobile shadows)
     this.keyLight = new THREE.DirectionalLight('#fff2df', 1.55);
     this.keyLight.position.set(6.5, 11.5, 8.0);
     this.keyLight.castShadow = true;
     this.keyLight.shadow.mapSize.set(1024, 1024);
-    this.keyLight.shadow.camera.near = 1;
-    this.keyLight.shadow.camera.far = 34;
-    const d = 11.5;
+    this.keyLight.shadow.radius = 2;
+    this.keyLight.shadow.camera.near = 2;
+    this.keyLight.shadow.camera.far = 28;
+    const d = 10.2;
     this.keyLight.shadow.camera.left = -d;
     this.keyLight.shadow.camera.right = d;
     this.keyLight.shadow.camera.top = d;
@@ -196,14 +203,17 @@ export class SceneManager {
   }
 
   setStudioStageVisible(visible) {
+    this._studioActive = Boolean(visible);
     if (this.studioStage) {
-      this.studioStage.visible = Boolean(visible);
+      this.studioStage.visible = this._studioActive;
     }
+    this.scene.fog = this._studioActive ? null : this._fogs[this.lightingMode];
   }
 
   setLightingMode(mode) {
     this.lightingMode = mode === 'evening' ? 'evening' : 'day';
     document.body.dataset.theme = this.lightingMode;
+    this.scene.fog = this._studioActive ? null : this._fogs[this.lightingMode];
 
     if (this.lightingMode === 'evening') {
       this.scene.background = this._bgTextures.evening;
@@ -325,5 +335,31 @@ export class SceneManager {
 
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /**
+   * Returns current frame render statistics & GPU memory counters (read after render()).
+   */
+  getRenderStats() {
+    const { render, memory, programs } = this.renderer.info;
+    return {
+      calls: render.calls,
+      triangles: render.triangles,
+      lines: render.lines,
+      points: render.points,
+      geometries: memory.geometries,
+      textures: memory.textures,
+      programs: programs ? programs.length : 0,
+      pixelRatio: this.renderer.getPixelRatio(),
+    };
+  }
+
+  dispose() {
+    window.removeEventListener('resize', this._onResizeBound);
+    this.renderer.setAnimationLoop(null);
+    this.controls.dispose();
+    this._bgTextures?.day?.dispose();
+    this._bgTextures?.evening?.dispose();
+    this.renderer.dispose();
   }
 }
