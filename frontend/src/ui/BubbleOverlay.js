@@ -175,8 +175,14 @@ export class BubbleOverlay {
       const inFront = this.projVec.z < 1 && this.projVec.z > -1;
       const sx = (this.projVec.x * 0.5 + 0.5) * viewportWidth;
       const sy = (-this.projVec.y * 0.5 + 0.5) * viewportHeight;
+      const speakerInView =
+        this.focusFilterCharId === id ||
+        (sx >= safeLeft - 56 &&
+          sx <= viewportWidth - safeRight + 56 &&
+          sy >= safeTop - 48 &&
+          sy <= viewportHeight - safeBottom + 88);
 
-      if (hasBubble && bubble && inFront) {
+      if (hasBubble && bubble && inFront && speakerInView) {
         bubble.classList.remove('hidden');
         if (tag) tag.style.display = 'none';
 

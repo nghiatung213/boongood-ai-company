@@ -33,6 +33,7 @@ export class AudioManager {
     this.bgmGain = null;
     this.sfxGain = null;
     this.unlocked = false;
+    this.unlockedAtMs = 0;
 
     // BGM state (MP3 element or acoustic lofi Web Audio scheduler)
     this._audioEl = null;
@@ -149,6 +150,7 @@ export class AudioManager {
 
     if (!this.unlocked) {
       this.unlocked = true;
+      this.unlockedAtMs = performance.now();
       window.removeEventListener('pointerdown', this._unlockHandler);
       window.removeEventListener('touchstart', this._unlockHandler);
       window.removeEventListener('keydown', this._unlockHandler);

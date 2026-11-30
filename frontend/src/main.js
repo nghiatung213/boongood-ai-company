@@ -147,6 +147,10 @@ function bootstrapApp() {
       left: leftInset,
       right: rightInset,
     });
+
+    const usableW = Math.max(180, w - leftInset - rightInset);
+    zoneToastEl.style.left = `${Math.round(leftInset + usableW * 0.5)}px`;
+    zoneToastEl.style.maxWidth = `${Math.max(170, Math.round(usableW - 16))}px`;
   }
 
   function syncUiState() {
@@ -302,7 +306,6 @@ function bootstrapApp() {
         pendingTask: pendingTasksByAgent.get(characterId) || null,
       });
       frameCharacterForConversation(characterId);
-      showZoneToast(`${CHARACTER_META[characterId].fullName} · ${CHARACTER_META[characterId].role}`);
     }
 
     if (triggerPoke) {
@@ -537,8 +540,15 @@ function bootstrapApp() {
       syncUiState();
     },
     onToggleQuickMute: () => {
-      audio.unlockFromUserGesture();
+      const justUnlocked = !audio.unlocked || performance.now() - audio.unlockedAtMs < 450;
       const anyOn = audio.bgmEnabled || audio.sfxEnabled;
+      audio.unlockFromUserGesture();
+      if (justUnlocked && anyOn) {
+        audio.playUiClick();
+        showZoneToast('🔊 Đã bật âm thanh Central Perk');
+        syncUiState();
+        return;
+      }
       audio.setBgmEnabled(!anyOn);
       audio.setSfxEnabled(!anyOn);
       showZoneToast(anyOn ? '🔇 Đã tắt âm thanh' : '🔊 Đã bật âm thanh Central Perk');
