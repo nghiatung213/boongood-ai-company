@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ZONE_DEFINITIONS } from './OfficeLayout.js';
+import { buildFloatingBoongoodWallArt } from './BoongoodSignBuilder.js';
 
 function tagZone(group, zoneId) {
   group.userData.zoneId = zoneId;
@@ -834,31 +835,21 @@ export function buildSharedZones() {
   }
   petGroup.add(patDog);
 
-  // Iconic Magna Doodle magnetic drawing board mounted on the left wall!
-  const magnaBoard = new THREE.Mesh(
-    new THREE.BoxGeometry(0.06, 0.68, 0.92),
-    new THREE.MeshStandardMaterial({ color: '#e65c4f', roughness: 0.5 })
-  );
-  magnaBoard.position.set(-1.62, 1.85, 0);
-  petGroup.add(magnaBoard);
+  // Sculptural 3D extruded Boongood logo floating gently along the left lavender wall!
+  const leftWallLogoBaseY = 1.98;
+  const leftWallLogo = buildFloatingBoongoodWallArt({
+    targetW: 1.72,
+    targetH: 0.66,
+    depthScale: 4.6,
+  });
+  leftWallLogo.group.rotation.y = Math.PI / 2;
+  leftWallLogo.group.position.set(-1.55, leftWallLogoBaseY, 0);
+  petGroup.add(leftWallLogo.group);
 
-  const magnaScreen = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.76, 0.5),
-    new THREE.MeshBasicMaterial({
-      map: makeTextPlate('BOONGOOD!', {
-        width: 256,
-        height: 160,
-        bg: '#e8e5dc',
-        fg: '#45433e',
-        border: '#99958c',
-        fontSize: 34,
-        subText: '♥ CHICK & DUCK ♥',
-      }),
-    })
-  );
-  magnaScreen.rotation.y = Math.PI / 2;
-  magnaScreen.position.set(-1.585, 1.85, 0);
-  petGroup.add(magnaScreen);
+  // Re-apply zone picking tags once the async 3D SVG meshes mount
+  leftWallLogo.ready.then(() => {
+    tagZone(leftWallLogo.group, 'chick_duck_corner');
+  });
 
   tagZone(petGroup, 'chick_duck_corner');
   root.add(petGroup);
@@ -868,6 +859,10 @@ export function buildSharedZones() {
 
   return {
     group: root,
+    leftWallLogo,
+    setLightingMode(mode) {
+      leftWallLogo.setLightingMode(mode);
+    },
     triggerClosetRattle() {
       closetRattleTime = 0.85;
     },
@@ -887,7 +882,10 @@ export function buildSharedZones() {
       duck.rotation.y = -dAngle - Math.PI / 2;
       duck.rotation.z = Math.sin(elapsed * 5.2) * 0.08;
 
-      // 2. Monica's secret closet door rattle animation when clicked
+      // 2. Slow, gentle vertical floating motion for the left-wall 3D Boongood sculpture
+      leftWallLogo.group.position.y = leftWallLogoBaseY + Math.sin(elapsed * 1.35) * 0.085;
+
+      // 3. Monica's secret closet door rattle animation when clicked
       if (closetRattleTime > 0) {
         closetRattleTime = Math.max(0, closetRattleTime - dt);
         closetDoorPivot.rotation.y = Math.sin(closetRattleTime * 34) * 0.09 * (closetRattleTime / 0.85);

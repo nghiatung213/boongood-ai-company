@@ -78,14 +78,15 @@ function createFriendsSubtitleTexture() {
 function createBacklightHaloTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
-  canvas.height = 128;
+  canvas.height = 256;
   const ctx = canvas.getContext('2d');
-  const grad = ctx.createRadialGradient(128, 64, 18, 128, 64, 124);
-  grad.addColorStop(0, 'rgba(255, 206, 126, 0.92)');
-  grad.addColorStop(0.55, 'rgba(255, 178, 86, 0.36)');
+  const grad = ctx.createRadialGradient(128, 128, 12, 128, 128, 120);
+  grad.addColorStop(0, 'rgba(255, 206, 126, 0.88)');
+  grad.addColorStop(0.45, 'rgba(255, 182, 92, 0.34)');
+  grad.addColorStop(0.82, 'rgba(255, 165, 68, 0.06)');
   grad.addColorStop(1, 'rgba(255, 160, 60, 0)');
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 256, 128);
+  ctx.fillRect(0, 0, 256, 256);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -171,14 +172,17 @@ function buildSvgCanvasFallback(targetW, targetH) {
   });
 }
 
+let cachedSvgLayersPromise = null;
+
 /**
- * Loads /assets/boongood.svg via SVGLoader, extrudes every path with controlled mobile-friendly
- * tessellation & smooth bevels, merges shapes per fill color (only ~5 draw calls total!),
- * flips Y cleanly, and centers the bounding box accurately.
+ * Fetches, extrudes, and merges /assets/boongood.svg into 5 color-grouped BufferGeometries ONCE,
+ * allowing multiple 3D Boongood signs/logos in the scene to share the same GPU geometry buffers.
  */
-function buildExtrudedSvgLogo(targetW, targetH) {
+function loadSharedBoongoodLayers() {
+  if (cachedSvgLayersPromise) return cachedSvgLayersPromise;
+
   const loader = new SVGLoader();
-  return new Promise((resolve, reject) => {
+  cachedSvgLayersPromise = new Promise((resolve, reject) => {
     loader.load(
       LOGO_SVG_URL,
       (data) => {
@@ -223,7 +227,6 @@ function buildExtrudedSvgLogo(targetW, targetH) {
               const normGeom = normalizeForMerge(rawGeom);
               rawGeom.dispose();
 
-              // Verify valid finite vertex bounds (guards against malformed SVG paths)
               normGeom.computeBoundingBox();
               const bb = normGeom.boundingBox;
               if (
@@ -244,7 +247,6 @@ function buildExtrudedSvgLogo(targetW, targetH) {
             return;
           }
 
-          // Compute unified SVG-space bounding box across all buckets for exact centering
           const totalBox = new THREE.Box3();
           for (const bucket of buckets.values()) {
             for (const g of bucket.geoms) {
@@ -261,21 +263,7 @@ function buildExtrudedSvgLogo(targetW, targetH) {
             return;
           }
 
-          const uniformScale = Math.min(targetW / size.x, targetH / size.y);
-          const logoGroup = new THREE.Group();
-          logoGroup.name = 'boongood_svg_3d_logo';
-          const materials = [];
-
-          // Center in SVG space and flip Y once cleanly on the parent container
-          // (Three.js automatically handles frontFace winding for negative determinant matrices)
-          const innerPivot = new THREE.Group();
-          innerPivot.scale.set(uniformScale, -uniformScale, uniformScale);
-          innerPivot.position.set(
-            -center.x * uniformScale,
-            center.y * uniformScale,
-            0.008
-          );
-
+          const layers = [];
           for (const [hex, bucket] of buckets.entries()) {
             const merged = mergeGeometries(bucket.geoms, false);
             for (const g of bucket.geoms) g.dispose();
@@ -283,37 +271,71 @@ function buildExtrudedSvgLogo(targetW, targetH) {
               throw new Error(`Failed merging SVG color bucket ${hex}`);
             }
 
-            // Tiny Z offset in SVG paint order prevents Z-fighting on overlapping regions (e.g. orange double-o)
-            const zLayerOffset = bucket.layerIdx * 0.45;
-            merged.translate(0, 0, zLayerOffset);
+            // Tiny Z offset in SVG paint order prevents Z-fighting on overlapping regions
+            merged.translate(0, 0, bucket.layerIdx * 0.45);
             merged.computeBoundingSphere();
 
-            const mat = new THREE.MeshStandardMaterial({
+            layers.push({
+              hex,
               color: bucket.color,
-              emissive: bucket.color,
-              emissiveIntensity: 0.07,
-              roughness: 0.34,
-              metalness: 0.08,
+              geometry: merged,
             });
-            materials.push(mat);
-
-            const mesh = new THREE.Mesh(merged, mat);
-            mesh.name = `boongood_logo_layer_${hex.slice(1)}`;
-            mesh.castShadow = false;
-            mesh.receiveShadow = false;
-            innerPivot.add(mesh);
           }
 
-          logoGroup.add(innerPivot);
-          resolve({ group: logoGroup, materials });
+          resolve({ layers, size, center });
         } catch (err) {
+          cachedSvgLayersPromise = null;
           reject(err);
         }
       },
       undefined,
-      (err) => reject(err)
+      (err) => {
+        cachedSvgLayersPromise = null;
+        reject(err);
+      }
     );
   });
+
+  return cachedSvgLayersPromise;
+}
+
+/**
+ * Instantiates a 3D extruded Boongood logo group sharing cached SVG geometries.
+ */
+async function buildExtrudedSvgLogo(targetW, targetH, { depthScale = 1.0, zOffset = 0.008 } = {}) {
+  const { layers, size, center } = await loadSharedBoongoodLayers();
+  const uniformScale = Math.min(targetW / size.x, targetH / size.y);
+  const logoGroup = new THREE.Group();
+  logoGroup.name = 'boongood_svg_3d_logo';
+  const materials = [];
+
+  const innerPivot = new THREE.Group();
+  innerPivot.scale.set(uniformScale, -uniformScale, uniformScale * depthScale);
+  innerPivot.position.set(
+    -center.x * uniformScale,
+    center.y * uniformScale,
+    zOffset
+  );
+
+  for (const layer of layers) {
+    const mat = new THREE.MeshStandardMaterial({
+      color: layer.color,
+      emissive: layer.color,
+      emissiveIntensity: 0.07,
+      roughness: 0.34,
+      metalness: 0.08,
+    });
+    materials.push(mat);
+
+    const mesh = new THREE.Mesh(layer.geometry, mat);
+    mesh.name = `boongood_logo_layer_${layer.hex.slice(1)}`;
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
+    innerPivot.add(mesh);
+  }
+
+  logoGroup.add(innerPivot);
+  return { group: logoGroup, materials };
 }
 
 /**
@@ -491,6 +513,87 @@ export function buildBoongoodWallSign() {
       subMat.emissiveIntensity = isEvening ? 0.62 : 0.18;
       brassMat.emissiveIntensity = isEvening ? 0.22 : 0.06;
       haloMat.opacity = isEvening ? 0.78 : 0.22;
+      applyLightingToLogo(isEvening);
+    },
+    dispose() {
+      disposed = true;
+      disposeObject3D(group);
+    },
+  };
+}
+
+/**
+ * Builds a frameless sculptural 3D extruded Boongood logo for the left lavender wall,
+ * reusing the cached SVG geometries (0 extra GPU geometry uploads) with bold relief depth,
+ * a soft backlit wall glow halo, and Day/Evening lighting sync.
+ */
+export function buildFloatingBoongoodWallArt({
+  targetW = 1.68,
+  targetH = 0.64,
+  depthScale = 4.4,
+} = {}) {
+  const group = new THREE.Group();
+  group.name = 'boongood_left_wall_3d_art';
+
+  // Soft warm ambient halo behind the floating 3D letters against the lavender wall
+  const haloMat = new THREE.MeshBasicMaterial({
+    map: createBacklightHaloTexture(),
+    transparent: true,
+    opacity: 0.32,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const haloPlane = new THREE.Mesh(new THREE.PlaneGeometry(targetW + 0.55, targetH + 0.45), haloMat);
+  haloPlane.position.set(0, 0, -0.025);
+  group.add(haloPlane);
+
+  const logoAnchor = new THREE.Group();
+  group.add(logoAnchor);
+
+  let logoMaterials = [];
+  let renderMode = 'loading';
+  let currentLighting = 'day';
+  let disposed = false;
+
+  function applyLightingToLogo(isEvening) {
+    for (const mat of logoMaterials) {
+      mat.emissiveIntensity = isEvening ? 0.38 : 0.14;
+    }
+  }
+
+  const ready = buildExtrudedSvgLogo(targetW, targetH, { depthScale, zOffset: 0.0 })
+    .then(({ group: svgGroup, materials }) => {
+      if (disposed) {
+        disposeObject3D(svgGroup);
+        return 'disposed';
+      }
+      logoAnchor.add(svgGroup);
+      logoMaterials = materials;
+      renderMode = '3d_extruded';
+      applyLightingToLogo(currentLighting === 'evening');
+      return renderMode;
+    })
+    .catch(async () => {
+      const { group: fallbackMesh, materials } = await buildSvgCanvasFallback(targetW, targetH);
+      if (disposed) {
+        disposeObject3D(fallbackMesh);
+        return 'disposed';
+      }
+      logoAnchor.add(fallbackMesh);
+      logoMaterials = materials;
+      renderMode = 'canvas_fallback';
+      applyLightingToLogo(currentLighting === 'evening');
+      return renderMode;
+    });
+
+  return {
+    group,
+    ready,
+    getMode: () => renderMode,
+    setLightingMode(mode) {
+      currentLighting = mode === 'evening' ? 'evening' : 'day';
+      const isEvening = currentLighting === 'evening';
+      haloMat.opacity = isEvening ? 0.72 : 0.32;
       applyLightingToLogo(isEvening);
     },
     dispose() {

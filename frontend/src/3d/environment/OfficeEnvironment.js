@@ -89,6 +89,7 @@ export class OfficeEnvironment {
 
   setLightingMode(mode) {
     this.roomShell.setLightingMode(mode);
+    this.sharedZones.setLightingMode?.(mode);
     this.workDesks.setLightingMode(mode);
     this.nycBackdrop.setLightingMode(mode);
   }
