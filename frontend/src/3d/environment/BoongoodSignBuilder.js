@@ -477,6 +477,16 @@ export function buildBoongoodWallSign() {
   const targetLogoW = panelW - 0.34; // ~2.94m
   const targetLogoH = logoPanelH - 0.1; // ~0.74m
 
+  function tagLogoMeshes(root, kind) {
+    root.userData.boongoodLogo = kind;
+    root.traverse((obj) => {
+      if (obj.isMesh) {
+        obj.userData.boongoodLogo = kind;
+      }
+    });
+  }
+  tagLogoMeshes(group, 'wall_main');
+
   const ready = buildExtrudedSvgLogo(targetLogoW, targetLogoH)
     .then(({ group: svgGroup, materials }) => {
       if (disposed) {
@@ -484,6 +494,7 @@ export function buildBoongoodWallSign() {
         return 'disposed';
       }
       logoAnchor.add(svgGroup);
+      tagLogoMeshes(svgGroup, 'wall_main');
       logoMaterials = materials;
       renderMode = '3d_extruded';
       applyLightingToLogo(currentLighting === 'evening');
@@ -496,6 +507,7 @@ export function buildBoongoodWallSign() {
         return 'disposed';
       }
       logoAnchor.add(fallbackMesh);
+      tagLogoMeshes(fallbackMesh, 'wall_main');
       logoMaterials = materials;
       renderMode = 'canvas_fallback';
       applyLightingToLogo(currentLighting === 'evening');
@@ -561,6 +573,16 @@ export function buildFloatingBoongoodWallArt({
     }
   }
 
+  function tagFloatingMeshes(root) {
+    root.userData.boongoodLogo = 'wall_left';
+    root.traverse((obj) => {
+      if (obj.isMesh) {
+        obj.userData.boongoodLogo = 'wall_left';
+      }
+    });
+  }
+  tagFloatingMeshes(group);
+
   const ready = buildExtrudedSvgLogo(targetW, targetH, { depthScale, zOffset: 0.0 })
     .then(({ group: svgGroup, materials }) => {
       if (disposed) {
@@ -568,6 +590,7 @@ export function buildFloatingBoongoodWallArt({
         return 'disposed';
       }
       logoAnchor.add(svgGroup);
+      tagFloatingMeshes(svgGroup);
       logoMaterials = materials;
       renderMode = '3d_extruded';
       applyLightingToLogo(currentLighting === 'evening');
@@ -580,6 +603,7 @@ export function buildFloatingBoongoodWallArt({
         return 'disposed';
       }
       logoAnchor.add(fallbackMesh);
+      tagFloatingMeshes(fallbackMesh);
       logoMaterials = materials;
       renderMode = 'canvas_fallback';
       applyLightingToLogo(currentLighting === 'evening');

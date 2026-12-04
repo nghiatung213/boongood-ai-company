@@ -187,13 +187,23 @@ export const FOUNDER_SPOTS = {
   couple_gallery: {
     position: [3.02, 3.04, -5.94],
   },
+  harry_wall_logo_spot: {
+    position: [5.55, 0, -2.55],
+    lookTarget: [3.2, 1.4, 2.8],
+  },
+  harry_left_logo_spot: {
+    position: [-4.85, 0, -2.35],
+    lookTarget: [0.8, 1.4, 2.8],
+  },
+  harry_hud_logo_spot: {
+    position: [2.05, 0, -2.95],
+    lookTarget: [2.05, 1.35, 4.5],
+  },
 };
 
 export const FOUNDER_OBSTACLES = [
-  // Gloria's cushioned bay-window bench
+  // Gloria's cushioned bay-window bench (Harry moves dynamically with separation steering!)
   { minX: -1.55, maxX: 1.45, minZ: -6.1, maxZ: -4.98 },
-  // Harry's companion spot beside the windowsill & gallery
-  { minX: 1.78, maxX: 2.58, minZ: -5.22, maxZ: -4.42 },
 ];
 
 /**

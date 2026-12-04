@@ -232,34 +232,92 @@ body[data-theme='evening'] #canvas-container {
     max-width: none;
     max-height: 46vh;
   }
-
-  #ceo-quick-menu {
-    top: auto;
-    right: calc(10px + var(--safe-right));
-    left: calc(10px + var(--safe-left));
-    bottom: calc(10px + var(--safe-bottom));
-    width: auto;
-    max-width: none;
-  }
 }
 
-/* CEO Quick Actions Floating Card (Landscape: cozy right-side compact popover) */
+/* Founder Quick Panel (Gloria & Harry) — Base Landscape: Floating Right Side Card, height: auto */
 #ceo-quick-menu {
   position: absolute;
-  right: calc(12px + var(--safe-right));
   top: calc(54px + var(--safe-top));
-  width: min(334px, calc(100vw - 24px));
-  max-height: calc(100vh - 68px - var(--safe-top) - var(--safe-bottom));
+  right: calc(12px + var(--safe-right));
+  bottom: auto;
+  left: auto;
+  width: min(320px, 36vw);
+  min-width: 268px;
+  height: auto;
+  max-height: min(82vh, calc(100vh - 66px - var(--safe-top) - var(--safe-bottom)));
   z-index: 38;
   display: flex;
   flex-direction: column;
-  background: var(--surface-glass-strong);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(216, 138, 150, 0.42);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
+  background: rgba(255, 250, 243, 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(216, 138, 150, 0.44);
+  border-radius: 18px;
+  box-shadow: 0 12px 32px rgba(42, 26, 18, 0.18);
   overflow-y: auto;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+}
+
+#ceo-quick-menu[data-founder='harry'] {
+  border-color: rgba(79, 134, 198, 0.45);
+}
+
+/* Compact Landscape Smartphone (e.g. iPhone 16 Pro Max 956×440) */
+@media (orientation: landscape) and (max-height: 520px) {
+  #ceo-quick-menu {
+    top: calc(44px + var(--safe-top));
+    right: calc(10px + var(--safe-right));
+    bottom: auto;
+    left: auto;
+    width: min(312px, 36vw);
+    min-width: 264px;
+    height: auto;
+    max-height: min(82vh, calc(100vh - 52px - var(--safe-top) - var(--safe-bottom)));
+  }
+}
+
+/* Portrait Mode (Smartphone 390–440×956 & iPad mini Portrait 768×1024, aspect < 1):
+   Compact Bottom Sheet <= 40vh so the upper 60% of the screen showcases Gloria/Harry clearly! */
+@media (max-aspect-ratio: 1/1) {
+  #ceo-quick-menu {
+    top: auto;
+    bottom: calc(10px + var(--safe-bottom));
+    left: calc(10px + var(--safe-left));
+    right: calc(10px + var(--safe-right));
+    width: auto;
+    min-width: 0;
+    max-width: 500px;
+    margin: 0 auto;
+    height: auto;
+    max-height: 40vh;
+    border-radius: 20px 20px 16px 16px;
+  }
+}
+
+/* Minimized Mini-Pill state (unobstructed 3D viewing in BOTH Landscape & Portrait!) */
+#ceo-quick-menu.minimized {
+  top: auto;
+  bottom: calc(12px + var(--safe-bottom));
+  right: calc(12px + var(--safe-right));
+  left: auto;
+  width: auto;
+  min-width: 0;
+  max-width: calc(100vw - 24px);
+  height: auto;
+  max-height: none;
+  margin: 0;
+  border-radius: var(--radius-pill);
+  overflow: visible;
+  box-shadow: 0 8px 24px rgba(42, 26, 18, 0.2);
+}
+
+@media (max-aspect-ratio: 1/1) {
+  #ceo-quick-menu.minimized {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    bottom: calc(14px + var(--safe-bottom));
+  }
 }
 
 /* Boongood × Memory Gallery Modal (Landscape-first) */
@@ -271,13 +329,4 @@ body[data-theme='evening'] #canvas-container {
   align-items: center;
   justify-content: center;
   padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(12px + var(--safe-left));
-}
-
-@media (orientation: landscape) and (max-height: 520px) {
-  #ceo-quick-menu {
-    top: calc(44px + var(--safe-top));
-    right: calc(10px + var(--safe-right));
-    width: 316px;
-    max-height: calc(100vh - 54px - var(--safe-top) - var(--safe-bottom));
-  }
 }

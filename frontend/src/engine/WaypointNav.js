@@ -1,5 +1,10 @@
 import * as THREE from 'three';
-import { CEO_APPROVAL_SPOT, FOUNDER_OBSTACLES, ZONE_DEFINITIONS } from '../3d/environment/OfficeLayout.js';
+import {
+  CEO_APPROVAL_SPOT,
+  FOUNDER_OBSTACLES,
+  FOUNDER_SPOTS,
+  ZONE_DEFINITIONS,
+} from '../3d/environment/OfficeLayout.js';
 
 const NAV_MIN_X = -7.5;
 const NAV_MAX_X = 7.5;
@@ -21,11 +26,18 @@ const DIRS = [
 
 /**
  * Grid-based A* Waypoint Navigation + Open-Arc Sitcom Formation + Separation Steering.
+ * Supports all 6 AI Friends and walkable Founders (Harry).
  * Zero allocations on idle frames; < 0.15ms per A* query on the 45×32 office grid.
  */
 export class WaypointNav {
-  constructor(charactersMap) {
+  constructor(charactersMap, foundersMap = new Map()) {
     this.characters = charactersMap;
+    this.movers = new Map(charactersMap);
+    for (const [id, rig] of foundersMap.entries()) {
+      if (!rig.sittingMode) {
+        this.movers.set(id, rig);
+      }
+    }
     this.cols = Math.ceil((NAV_MAX_X - NAV_MIN_X) / CELL_SIZE);
     this.rows = Math.ceil((NAV_MAX_Z - NAV_MIN_Z) / CELL_SIZE);
     this.blocked = new Uint8Array(this.cols * this.rows);
@@ -82,14 +94,24 @@ export class WaypointNav {
       }
     }
 
-    // Guarantee every zone's canonical standSpot and CEO windowsill approval spot are walkable
+    // Guarantee every zone's canonical standSpot, CEO windowsill approval spot, and Harry's spots are walkable
     for (const def of Object.values(ZONE_DEFINITIONS)) {
       if (!def.standSpot) continue;
       const [sc, sr] = this.worldToGrid(def.standSpot[0], def.standSpot[2]);
       this.blocked[this._idx(sc, sr)] = 0;
     }
-    const [ac, ar] = this.worldToGrid(CEO_APPROVAL_SPOT.position[0], CEO_APPROVAL_SPOT.position[2]);
-    this.blocked[this._idx(ac, ar)] = 0;
+    const guaranteedSpots = [
+      CEO_APPROVAL_SPOT.position,
+      FOUNDER_SPOTS.harry_spot?.position,
+      FOUNDER_SPOTS.harry_wall_logo_spot?.position,
+      FOUNDER_SPOTS.harry_left_logo_spot?.position,
+      FOUNDER_SPOTS.harry_hud_logo_spot?.position,
+    ];
+    for (const sp of guaranteedSpots) {
+      if (!sp) continue;
+      const [gc, gr] = this.worldToGrid(sp[0], sp[2]);
+      this.blocked[this._idx(gc, gr)] = 0;
+    }
   }
 
   isWalkableCell(col, row) {
@@ -315,7 +337,7 @@ export class WaypointNav {
     targetPos,
     { lookTarget = null, speedMultiplier = 1.0, onArrive = null, priorityFootstep = false } = {}
   ) {
-    const rig = this.characters.get(characterId);
+    const rig = this.movers.get(characterId);
     if (!rig || !targetPos) return Promise.resolve(false);
 
     // Cancel any previous walk promise cleanly
@@ -361,7 +383,7 @@ export class WaypointNav {
     const state = this.navStates.get(characterId);
     if (!state) return;
     this.navStates.delete(characterId);
-    const rig = this.characters.get(characterId);
+    const rig = this.movers.get(characterId);
     if (rig) {
       rig.setWalking(false, 1.0);
     }
@@ -377,7 +399,7 @@ export class WaypointNav {
     const baseSpeed = 2.25; // meters/sec
 
     for (const [id, state] of Array.from(this.navStates.entries())) {
-      const rig = this.characters.get(id);
+      const rig = this.movers.get(id);
       if (!rig || !state.waypoints || state.wpIndex >= state.waypoints.length) {
         this.stopCharacter(id, false);
         continue;
@@ -411,15 +433,17 @@ export class WaypointNav {
         let vx = dx / dist;
         let vz = dz / dist;
 
-        // Gentle social separation steering so walking Friends don't clip through each other
-        for (const [otherId, otherRig] of this.characters.entries()) {
-          if (otherId === id) continue;
+        // Gentle social separation steering so walking Friends & Harry don't clip through each other
+        const sepRadius = state.priorityFootstep ? 0.54 : 0.72;
+        const sepWeight = state.priorityFootstep ? 0.36 : 0.65;
+        for (const [otherId, otherRig] of this.movers.entries()) {
+          if (otherId === id || !otherRig.root.visible) continue;
           const ox = pos.x - otherRig.root.position.x;
           const oz = pos.z - otherRig.root.position.z;
           const od2 = ox * ox + oz * oz;
-          if (od2 > 0.0001 && od2 < 0.72 * 0.72) {
+          if (od2 > 0.0001 && od2 < sepRadius * sepRadius) {
             const od = Math.sqrt(od2);
-            const push = ((0.72 - od) / 0.72) * 0.65;
+            const push = ((sepRadius - od) / sepRadius) * sepWeight;
             vx += (ox / od) * push;
             vz += (oz / od) * push;
           }

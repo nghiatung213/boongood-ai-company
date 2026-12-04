@@ -163,5 +163,69 @@
     "joey": "How you doin' sếp ơi! Tối nay ăn mừng lớn thôi!",
     "phoebe": "Năng lượng lấp lánh quá! Yêu sếp Bông nhất luôn!",
     "harry": "Vỗ tay cho sếp Bông tuyệt vời nhất của anh nào! ♥"
-  }
+  },
+  "on_wall_logo_click": [
+    {
+      "id": "wall_logo_1",
+      "text": "Chữ Boongood trên tường này phát sáng đẹp nhất phòng, nhưng vẫn thua nụ cười của sếp Bông một bậc nhé!",
+      "face_expression": "happy",
+      "body_gesture": "point"
+    },
+    {
+      "id": "wall_logo_2",
+      "text": "Logo Boongood chuẩn từng milimet! Anh chồng làm vector mệt nghỉ nhưng thấy vợ ưng là hết mệt luôn.",
+      "face_expression": "excited",
+      "body_gesture": "excited_bounce"
+    },
+    {
+      "id": "wall_logo_3",
+      "text": "Could this brand BE any more iconic?! Nhìn biển hiệu Boongood nhà mình uy tín chưa kìa!",
+      "face_expression": "smirk_sarcastic",
+      "body_gesture": "point"
+    },
+    {
+      "id": "wall_logo_4",
+      "text": "Mỗi lần chạm vào logo là nạp thêm 100% năng lượng cho Boongood — và một cái ôm cho anh chồng nha vợ!",
+      "face_expression": "hearts",
+      "body_gesture": "wave"
+    },
+    {
+      "id": "wall_logo_5",
+      "text": "Ross có khủng long, Monica có căn bếp, còn anh chồng có cả thương hiệu Boongood của hai đứa mình treo ngay chính giữa!",
+      "face_expression": "happy",
+      "body_gesture": "shrug"
+    }
+  ],
+  "on_hud_logo_click": [
+    {
+      "id": "hud_logo_1",
+      "text": "Bíp bíp! Anh chồng Harry đã có mặt ngay khi sếp Bông bấm logo — vợ cần pha nước hay đi ăn gì nào?",
+      "face_expression": "happy",
+      "body_gesture": "wave"
+    },
+    {
+      "id": "hud_logo_2",
+      "text": "Boongood × Friends: 6 người kia lo ý tưởng, còn anh chồng lo chăm sếp Bông từ A tới Z!",
+      "face_expression": "hearts",
+      "body_gesture": "lean_in"
+    },
+    {
+      "id": "hud_logo_3",
+      "text": "The One Where Anh Chồng Shows Up! Bấm logo một cái là có mặt trong 3 giây ngay!",
+      "face_expression": "excited",
+      "body_gesture": "excited_bounce"
+    },
+    {
+      "id": "hud_logo_4",
+      "text": "Đội hình Central Perk đang chạy mượt rồi, vợ chỉ việc ngồi cửa sổ chill, mọi việc kỹ thuật cứ để anh chồng lo!",
+      "face_expression": "smirk_sarcastic",
+      "body_gesture": "point"
+    },
+    {
+      "id": "hud_logo_5",
+      "text": "Chào mừng sếp Bông ghé thăm tổng hành dinh Boongood × Friends — hôm nay mình cùng làm thật nhẹ nhàng nhé!",
+      "face_expression": "hearts",
+      "body_gesture": "wave"
+    }
+  ]
 }

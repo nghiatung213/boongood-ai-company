@@ -36,6 +36,10 @@ function isLandscapeViewport() {
   return window.innerWidth / Math.max(1, window.innerHeight) > 1.2 || window.innerWidth >= 900;
 }
 
+function isPortraitViewport() {
+  return window.innerWidth <= window.innerHeight;
+}
+
 function bootstrapApp() {
   const canvasContainer = document.getElementById('canvas-container');
   const bubbleLayer = document.getElementById('bubble-layer');
@@ -160,16 +164,30 @@ function bootstrapApp() {
     const w = window.innerWidth;
     const h = window.innerHeight;
     const landscape = isLandscapeViewport();
+    const portrait = isPortraitViewport();
     const shortLandscape = h <= 520 && w > h;
+    const founderExpanded = Boolean(ceoMenu?.open && !ceoMenu?.minimized);
 
     const topBarBottom = topToolbarEl.getBoundingClientRect().bottom || (shortLandscape ? 42 : 56);
     const leftInset = landscape && controlHub.open ? 290 : 14;
-    const rightInset = landscape && chatDrawer.open ? Math.min(440, Math.round(w * 0.41)) + 16 : 14;
-    const bottomInset = !landscape
-      ? chatDrawer.open
-        ? Math.round(h * 0.57)
-        : 76
-      : 16;
+    let rightInset = 14;
+    if (landscape && chatDrawer.open) {
+      rightInset = Math.min(440, Math.round(w * 0.41)) + 16;
+    } else if (!portrait && founderExpanded) {
+      rightInset = Math.min(320, Math.round(w * 0.36)) + 18;
+    }
+
+    let bottomInset = 16;
+    if (!landscape || portrait) {
+      if (chatDrawer.open) {
+        bottomInset = Math.round(h * 0.57);
+      } else if (founderExpanded) {
+        const panelH = ceoMenuEl.getBoundingClientRect().height || Math.round(h * 0.34);
+        bottomInset = Math.round(panelH + 20);
+      } else {
+        bottomInset = 76;
+      }
+    }
 
     bubbleOverlay.setSafeInsets({
       top: Math.round(topBarBottom + 8),
@@ -232,27 +250,41 @@ function bootstrapApp() {
   }
 
   function applyDrawerCameraShift() {
-    if (!chatDrawer.open) {
-      sceneManager.setCameraViewShift(0, 0);
+    if (chatDrawer.open) {
+      if (isLandscapeViewport()) {
+        // Shift scene cleanly to the LEFT half so character stands next to right-side Chat Drawer!
+        sceneManager.setCameraViewShift(0.18, 0);
+      } else {
+        // Shift scene gently UP above the portrait Bottom Sheet!
+        sceneManager.setCameraViewShift(0, 0.21);
+      }
       return;
     }
-    if (isLandscapeViewport()) {
-      // Shift scene cleanly to the LEFT half so character stands next to right-side Chat Drawer!
-      sceneManager.setCameraViewShift(0.18, 0);
-    } else {
-      // Shift scene gently UP above the portrait Bottom Sheet!
-      sceneManager.setCameraViewShift(0, 0.21);
+
+    if (ceoMenu?.open && !ceoMenu?.minimized) {
+      if (isPortraitViewport()) {
+        // Portrait (Smartphone 440×956 & iPad mini Portrait): keep Gloria/Harry framed in UPPER 60%!
+        sceneManager.setCameraViewShift(0, 0.16);
+      } else {
+        // Landscape (Smartphone 956×440 & iPad mini Landscape 1024×768): keep Gloria/Harry in LEFT half!
+        sceneManager.setCameraViewShift(0.16, 0);
+      }
+      return;
     }
+
+    sceneManager.setCameraViewShift(0, 0);
   }
 
-  function focusOfficeOverview(instant = false) {
+  function focusOfficeOverview(instant = false, { keepCeoMenu = false } = {}) {
     cameraPreset = 'overview';
     followedCharacterId = null;
-    ceoMenu?.hide();
+    if (!keepCeoMenu) {
+      ceoMenu?.hide();
+    }
     if (chatDrawer.open) {
       chatDrawer.close();
     }
-    sceneManager.setCameraViewShift(0, 0);
+    applyDrawerCameraShift();
     const cam = getOfficeOverviewCamera(window.innerWidth, window.innerHeight);
     sceneManager.focusCamera(cam.position, cam.target, instant);
     officeEnv.highlightZone(null);
@@ -284,37 +316,128 @@ function bootstrapApp() {
     memoryGallery.openGallery(startIndex);
   }
 
+  function frameFounderCloseup(founderId, instant = false) {
+    const portrait = isPortraitViewport();
+    if (founderId === 'harry') {
+      const hPos = harryRig.root.position;
+      const dist = portrait ? 3.3 : 3.05;
+      const camPos = new THREE.Vector3(hPos.x - 0.12, hPos.y + (portrait ? 1.52 : 1.46), hPos.z + dist);
+      const camTarget = new THREE.Vector3(hPos.x, hPos.y + 1.08, hPos.z);
+      harryRig.lookAtWorldPoint(camPos);
+      sceneManager.focusCamera(camPos, camTarget, instant);
+    } else {
+      const gPos = FOUNDER_SPOTS.gloria_windowsill.position;
+      const dist = portrait ? 3.22 : 3.08;
+      const camPos = new THREE.Vector3(gPos[0] + 0.14, gPos[1] + (portrait ? 1.24 : 1.2), gPos[2] + dist);
+      const camTarget = new THREE.Vector3(gPos[0], gPos[1] + 1.02, gPos[2]);
+      sceneManager.focusCamera(camPos, camTarget, instant);
+    }
+    applyDrawerCameraShift();
+  }
+
   function openGloriaMenu() {
     if (chatDrawer.open) chatDrawer.close();
+    if (controlHub.open) controlHub.setOpen(false);
     audio.playUiClick();
-    cameraPreset = 'overview';
+    cameraPreset = 'founder';
     followedCharacterId = null;
     officeEnv.highlightZone(null);
     for (const rig of characters.values()) {
       rig.setSelected(false);
     }
     characterDock.setSelected(null);
-
-    const gPos = FOUNDER_SPOTS.gloria_windowsill.position;
-    const landscape = isLandscapeViewport();
-    sceneManager.setCameraViewShift(0, 0);
-    sceneManager.focusCamera(
-      new THREE.Vector3(gPos[0] + 0.65, gPos[1] + (landscape ? 1.55 : 1.85), gPos[2] + (landscape ? 3.55 : 4.25)),
-      new THREE.Vector3(gPos[0] + 0.45, gPos[1] + 0.95, gPos[2]),
-      false
-    );
+    characterDock.hide();
 
     gloriaRig.setExpression('happy');
     gloriaRig.setGesture('shy_smile_hand');
     emotes.burstForExpression(gloriaRig.getWorldHeadTop(), 'hearts');
-    ceoMenu.show(worldEngine.gloriaActivity);
+    ceoMenu.showForFounder('gloria', { activity: worldEngine.gloriaActivity });
+    frameFounderCloseup('gloria', false);
+    syncUiState();
+  }
+
+  function openHarryMenu({ triggerSweet = true } = {}) {
+    if (chatDrawer.open) chatDrawer.close();
+    if (controlHub.open) controlHub.setOpen(false);
+    audio.playUiClick();
+    cameraPreset = 'founder';
+    followedCharacterId = null;
+    officeEnv.highlightZone(null);
+    for (const rig of characters.values()) {
+      rig.setSelected(false);
+    }
+    characterDock.setSelected(null);
+    characterDock.hide();
+
+    ceoMenu.showForFounder('harry');
+    frameFounderCloseup('harry', false);
+    if (triggerSweet) {
+      worldEngine.triggerHarrySweetMoment({ manual: true });
+      showZoneToast('💙 Anh chồng Harry đang nhắn lời ngọt ngào cho Sếp Bông!');
+    }
     syncUiState();
   }
 
   function triggerHarryInteraction() {
-    ceoMenu?.hide();
-    worldEngine.triggerHarrySweetMoment({ manual: true });
-    showZoneToast('💙 Anh chồng Harry đang nhắn lời ngọt ngào cho Sếp Bông!');
+    openHarryMenu({ triggerSweet: true });
+  }
+
+  function triggerWallLogoHarryWalk(logoKind = 'wall_main') {
+    if (studioController.active) return;
+    if (ceoMenu?.open) ceoMenu.hide();
+    if (chatDrawer.open) chatDrawer.close();
+    if (controlHub.open) controlHub.setOpen(false);
+    audio.playUiClick();
+
+    cameraPreset = 'overview';
+    followedCharacterId = null;
+    officeEnv.highlightZone(null);
+    sceneManager.setCameraViewShift(0, 0);
+
+    const portrait = isPortraitViewport();
+    if (logoKind === 'wall_left') {
+      sceneManager.focusCamera(
+        new THREE.Vector3(-0.9, portrait ? 3.35 : 2.95, portrait ? 2.4 : 1.25),
+        new THREE.Vector3(-5.7, 1.55, -2.4),
+        false
+      );
+    } else {
+      // Frame both Harry's target spot beneath the brick-wall sign AND the 3D Boongood × Friends signboard!
+      sceneManager.focusCamera(
+        new THREE.Vector3(4.35, portrait ? 3.65 : 3.2, portrait ? 4.35 : 2.65),
+        new THREE.Vector3(5.2, 1.85, -4.65),
+        false
+      );
+    }
+
+    worldEngine.triggerHarryLogoVisit(logoKind);
+    showZoneToast('✨ Anh chồng Harry đang đi tới cạnh Logo Boongood 3D!');
+    syncUiState();
+  }
+
+  function triggerHudLogoHarryWalk() {
+    if (studioController.active) return;
+    if (ceoMenu?.open) ceoMenu.hide();
+    if (chatDrawer.open) chatDrawer.close();
+    if (controlHub.open) controlHub.setOpen(false);
+    audio.playUiClick();
+
+    cameraPreset = 'overview';
+    followedCharacterId = null;
+    officeEnv.highlightZone(null);
+    sceneManager.setCameraViewShift(0, 0);
+
+    // Frame Harry's center greeting spot + Gloria's windowsill + Couple Frame + 3D Boongood Signboard!
+    const portrait = isPortraitViewport();
+    sceneManager.focusCamera(
+      new THREE.Vector3(2.15, portrait ? 3.7 : 3.15, portrait ? 4.4 : 2.55),
+      new THREE.Vector3(2.25, 1.72, -4.4),
+      false
+    );
+
+    worldEngine.triggerHarryLogoVisit('hud');
+    showZoneToast('🏷️ Bíp bíp! Anh chồng Harry đang chạy ra chào Sếp Bông!');
+    syncUiState();
   }
 
   function frameCharacterForConversation(characterId) {
@@ -620,6 +743,9 @@ function bootstrapApp() {
   });
 
   const toolbar = new TopToolbar(topToolbarEl, {
+    onLogoClick: () => {
+      triggerHudLogoHarryWalk();
+    },
     onToggleHub: () => {
       audio.playUiClick();
       controlHub.setOpen(!controlHub.open);
@@ -697,8 +823,7 @@ function bootstrapApp() {
 
   const ceoMenu = new CeoQuickActionsMenu(ceoMenuEl, {
     onPraiseTeam: () => {
-      ceoMenu.hide();
-      focusOfficeOverview(false);
+      focusOfficeOverview(false, { keepCeoMenu: true });
       worldEngine.triggerTeamPraise();
       showZoneToast('🎉 Cả team Boongood đang hò reo cảm ơn Sếp Bông!');
     },
@@ -721,7 +846,25 @@ function bootstrapApp() {
     onOpenGallery: () => {
       openMemoryGallery();
     },
+    onHarrySweet: () => {
+      worldEngine.triggerHarrySweetMoment({ manual: true });
+      showZoneToast('💙 Anh chồng Harry đang nhắn lời ngọt ngào cho Sếp Bông!');
+    },
+    onHarryWallLogo: () => {
+      triggerWallLogoHarryWalk('wall_main');
+    },
+    onHarryHudLogo: () => {
+      triggerHudLogoHarryWalk();
+    },
+    onMinimizeChange: () => {
+      applyDrawerCameraShift();
+      syncUiState();
+    },
     onClose: () => {
+      applyDrawerCameraShift();
+      if (!studioController.active && !chatDrawer.open) {
+        characterDock.show();
+      }
       syncUiState();
     },
   });
@@ -780,9 +923,13 @@ function bootstrapApp() {
   window.addEventListener('resize', () => {
     applyDrawerCameraShift();
     updateSafeBubbleInsets();
-    if (!studioController.active && !chatDrawer.open && cameraPreset === 'overview') {
-      const cam = getOfficeOverviewCamera(window.innerWidth, window.innerHeight);
-      sceneManager.focusCamera(cam.position, cam.target, false);
+    if (!studioController.active && !chatDrawer.open) {
+      if (ceoMenu.open && cameraPreset === 'founder') {
+        frameFounderCloseup(ceoMenu.founderId, false);
+      } else if (cameraPreset === 'overview') {
+        const cam = getOfficeOverviewCamera(window.innerWidth, window.innerHeight);
+        sceneManager.focusCamera(cam.position, cam.target, false);
+      }
     }
   });
 
@@ -795,13 +942,14 @@ function bootstrapApp() {
     });
   }
 
-  // Raycast click picking for 6 AI Characters, Founders (Gloria/Harry), Couple Pixel Gallery & 12 Office Zones
+  // Raycast click picking for 6 AI Characters, Founders (Gloria/Harry), Couple Pixel Gallery, 3D Boongood Logos & 12 Office Zones
   // Pre-cache target root arrays once to avoid per-tap allocations (threejs-performance).
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   const characterRoots = Array.from(characters.values()).map((r) => r.root);
   const founderRoots = Array.from(founders.values()).map((r) => r.root);
   const galleryRaycastTargets = officeEnv.coupleGallery ? [officeEnv.coupleGallery.group] : [];
+  const logoRaycastTargets = officeEnv.getLogoRaycastTargets();
   const zoneRaycastTargets = officeEnv.getRaycastTargets();
   let pointerDownPos = null;
 
@@ -836,7 +984,7 @@ function bootstrapApp() {
     }
 
     if (!studioController.active) {
-      // Priority 2: Founders (Gloria -> CEO Quick Actions, Harry -> Sweet 0-token interaction)
+      // Priority 2: Founders (Gloria -> CEO Quick Actions, Harry -> Compact Harry Panel + Sweet interaction)
       const founderHits = raycaster.intersectObjects(founderRoots, true);
       const hitFounder = founderHits.find((h) => h.object.userData?.founderId);
       if (hitFounder) {
@@ -844,7 +992,7 @@ function bootstrapApp() {
         if (fId === 'gloria') {
           openGloriaMenu();
         } else if (fId === 'harry') {
-          triggerHarryInteraction();
+          openHarryMenu({ triggerSweet: true });
         }
         return;
       }
@@ -859,7 +1007,17 @@ function bootstrapApp() {
         }
       }
 
-      // Priority 4: 12 Office Zones (excludes NYC exterior backdrop)
+      // Priority 4: 3D Boongood Wall Logos (Brick-wall Signboard & Left-wall Floating 3D Sculpture)
+      if (logoRaycastTargets.length > 0) {
+        const logoHits = raycaster.intersectObjects(logoRaycastTargets, true);
+        const hitLogo = logoHits.find((h) => h.object.userData?.boongoodLogo);
+        if (hitLogo) {
+          triggerWallLogoHarryWalk(hitLogo.object.userData.boongoodLogo);
+          return;
+        }
+      }
+
+      // Priority 5: 12 Office Zones (excludes NYC exterior backdrop)
       const zoneHits = raycaster.intersectObjects(zoneRaycastTargets, true);
       const hitZone = zoneHits.find((h) => h.object.userData?.zoneId);
       if (hitZone) {
@@ -889,7 +1047,10 @@ function bootstrapApp() {
     focusSofaPreset,
     openCharacterChat,
     openGloriaMenu,
+    openHarryMenu,
     triggerHarryInteraction,
+    triggerWallLogoHarryWalk,
+    triggerHudLogoHarryWalk,
     openMemoryGallery,
     focusOfficeCharacter: (id, opts) => openCharacterChat(id, opts),
     focusOfficeZone,

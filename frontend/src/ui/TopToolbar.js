@@ -3,12 +3,13 @@
  * phones (e.g. iPhone 16 Pro Max 956×440), iPad, Desktop, and Portrait mobile.
  */
 export class TopToolbar {
-  constructor(container, { onToggleHub, onToggleQuickMute, onOpenSettings, onExitStudio }) {
+  constructor(container, { onToggleHub, onToggleQuickMute, onOpenSettings, onExitStudio, onLogoClick }) {
     this.container = container;
     this.onToggleHub = onToggleHub;
     this.onToggleQuickMute = onToggleQuickMute;
     this.onOpenSettings = onOpenSettings;
     this.onExitStudio = onExitStudio;
+    this.onLogoClick = onLogoClick;
 
     this.studioActive = false;
     this.hubOpen = false;
@@ -45,8 +46,10 @@ export class TopToolbar {
     this.container.innerHTML = `
       <div class="toolbar-group">
         <div class="brand-pill">
-          <img class="brand-logo-img" src="./assets/boongood.svg" alt="" aria-hidden="true" />
-          <h1 class="brand-title">Boongood × Friends</h1>
+          <button id="btn-hud-logo" class="brand-logo-trigger" type="button" title="Chạm logo để gọi Anh chồng Harry ra chào!">
+            <img class="brand-logo-img" src="./assets/boongood.svg" alt="" aria-hidden="true" />
+            <h1 class="brand-title">Boongood × Friends</h1>
+          </button>
           <button id="btn-connection-pill" class="conn-pill ${connMeta.cls}" type="button" title="Mở Cài đặt kết nối Backend & Supabase">
             ${connMeta.label}
           </button>
@@ -70,6 +73,11 @@ export class TopToolbar {
       </div>
     `;
 
+    this.container.querySelector('#btn-hud-logo')?.addEventListener('click', () => {
+      if (!this.studioActive) {
+        this.onLogoClick?.();
+      }
+    });
     this.container.querySelector('#btn-connection-pill')?.addEventListener('click', () => {
       this.onOpenSettings?.();
     });

@@ -58,7 +58,7 @@ export class LivingWorldEngine {
     this.onToast = onToast;
 
     this.lore = new LoreRepository();
-    this.nav = new WaypointNav(characters);
+    this.nav = new WaypointNav(characters, founders);
 
     this.paused = false;
     this.timeScale = 1.0;
@@ -81,6 +81,10 @@ export class LivingWorldEngine {
     this._founderCareBag = new ShuffleBag(founderLore.friends_care_for_gloria || []);
     this._harrySweetBag = new ShuffleBag(founderLore.harry_sweet_lines || []);
     this._galleryCommentBag = new ShuffleBag(founderLore.gallery_close_comments || []);
+    this._wallLogoBag = new ShuffleBag(founderLore.on_wall_logo_click || []);
+    this._hudLogoBag = new ShuffleBag(founderLore.on_hud_logo_click || []);
+    this._harryWalkSeq = 0;
+    this._harryAwayOnLogoVisit = false;
 
     // Balanced autonomous director rotation (now includes periodic Friends-care & Harry-sweet beats!)
     this._directorModeBag = new ShuffleBag([
@@ -180,6 +184,14 @@ export class LivingWorldEngine {
         rig.setGesture('idle_talk');
         rig.setExpression('happy');
       }
+    }
+    this._harryWalkSeq += 1;
+    this._harryAwayOnLogoVisit = false;
+    this.nav.stopCharacter('harry', false);
+    const harry = this.founders.get('harry');
+    if (harry) {
+      harry.setSpeaking(false);
+      harry.setWalking(false, 1.0);
     }
     this.bubbleOverlay.clearAllBubbles();
     // Flush waiting timers immediately as cancelled
@@ -929,6 +941,9 @@ export class LivingWorldEngine {
     if (!item) return null;
 
     if (manual) {
+      this._harryWalkSeq += 1;
+      this._harryAwayOnLogoVisit = false;
+      this.nav.stopCharacter('harry', false);
       this.audio?.playNotificationTing('saved');
     }
 
@@ -1135,6 +1150,103 @@ export class LivingWorldEngine {
     return item;
   }
 
+  /**
+   * Walks Harry smoothly via WaypointNav to the clicked Boongood logo (3D Wall Sign or HUD Brand Pill),
+   * performs a ShuffleBag 0-token line + expression/gesture + SFX, holds ~6s, then leisurely walks back
+   * beside Gloria's windowsill. Spam-click safe via monotonic _harryWalkSeq.
+   * @param {'wall_main'|'wall_left'|'hud'} source
+   */
+  async triggerHarryLogoVisit(source = 'wall_main') {
+    if (this.paused) return null;
+    const harry = this.founders.get('harry');
+    if (!harry) return null;
+
+    const isHud = source === 'hud';
+    const isLeftWall = source === 'wall_left';
+    const targetSpot = isHud
+      ? FOUNDER_SPOTS.harry_hud_logo_spot
+      : isLeftWall
+        ? FOUNDER_SPOTS.harry_left_logo_spot
+        : FOUNDER_SPOTS.harry_wall_logo_spot;
+    if (!targetSpot) return null;
+
+    const bag = isHud ? this._hudLogoBag : this._wallLogoBag;
+    const item = bag.next();
+    if (!item) return null;
+
+    const walkSeq = ++this._harryWalkSeq;
+    const isValid = () => !this.paused && this._harryWalkSeq === walkSeq;
+    this._harryAwayOnLogoVisit = true;
+
+    // Clear overlapping Founder bubbles cleanly
+    this.bubbleOverlay.hideBubble('gloria');
+    this.bubbleOverlay.hideBubble('harry');
+    harry.setSpeaking(false);
+
+    const [tx, , tz] = targetSpot.position;
+    const [lx, , lz] = targetSpot.lookTarget;
+    const curDist = Math.hypot(harry.root.position.x - tx, harry.root.position.z - tz);
+
+    if (curDist >= 0.32) {
+      harry.setExpression('happy');
+      harry.setGesture('idle_talk');
+      const arrived = await this.nav.walkCharacterTo('harry', [tx, tz], {
+        lookTarget: [lx, lz],
+        speedMultiplier: 1.46,
+        priorityFootstep: true,
+      });
+      if (!arrived || !isValid()) return null;
+    } else {
+      this.nav.stopCharacter('harry', false);
+      harry.lookAtWorldPoint(new THREE.Vector3(lx, 0, lz));
+    }
+
+    // Perform expressive 0-token arrival reaction!
+    const faceExpr = item.face_expression === 'excited' ? 'laugh' : item.face_expression || 'happy';
+    const gesture = item.body_gesture || (isHud ? 'wave' : 'point');
+    harry.setExpression(faceExpr);
+    harry.setGesture(gesture);
+    harry.setSpeaking(true);
+
+    this.audio?.playNotificationTing('saved');
+    this.bubbleOverlay.showBubble('harry', {
+      text: item.text,
+      badge: isHud ? '🏷️ Boongood × Friends' : '✨ Logo Boongood 3D',
+    });
+    if (this.bubbleOverlay.bubblesEnabled) this.audio?.playBubblePop();
+
+    harry.getWorldHeadTop(this._tmpVec);
+    this.emotes.burstForExpression(
+      this._tmpVec,
+      faceExpr === 'hearts' ? 'hearts' : 'happy'
+    );
+
+    // Hold for ~6 seconds so the user can enjoy Harry's line & animation, then walk leisurely home
+    const stayed = await this._wait(6000, isValid);
+    if (!stayed || !isValid()) return item;
+
+    harry.setSpeaking(false);
+    this.bubbleOverlay.hideBubble('harry');
+    harry.setExpression('happy');
+    harry.setGesture('idle_talk');
+
+    const home = FOUNDER_SPOTS.harry_spot;
+    const returned = await this.nav.walkCharacterTo('harry', [home.position[0], home.position[2]], {
+      lookTarget: [home.lookTarget[0], home.lookTarget[2]],
+      speedMultiplier: 0.94,
+    });
+
+    if (isValid()) {
+      this._harryAwayOnLogoVisit = false;
+      if (returned) {
+        harry.setTargetYaw(home.yaw);
+      }
+      harry.setExpression('happy');
+      harry.setGesture('idle_talk');
+    }
+    return item;
+  }
+
   _tickDirector(dtMs) {
     if (this.paused) return;
 
@@ -1162,7 +1274,12 @@ export class LivingWorldEngine {
     const mode = this._directorModeBag.next();
     if (mode === 'friends_care' && this.founders.has('gloria')) {
       this.triggerFriendsCareForGloria();
-    } else if (mode === 'harry_sweet' && this.founders.has('harry') && this.founders.has('gloria')) {
+    } else if (
+      mode === 'harry_sweet' &&
+      !this._harryAwayOnLogoVisit &&
+      this.founders.has('harry') &&
+      this.founders.has('gloria')
+    ) {
       this.triggerHarrySweetMoment();
     } else if ((mode === 'group_mid' || mode === 'group') && availableCount >= 4) {
       this.triggerGroupSkit({ requireMidJoiner: mode === 'group_mid' });

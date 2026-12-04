@@ -134,6 +134,13 @@ export class OfficeEnvironment {
     return [this.sharedZones.group, this.workDesks.group];
   }
 
+  getLogoRaycastTargets() {
+    const targets = [];
+    if (this.boongoodSign?.group) targets.push(this.boongoodSign.group);
+    if (this.sharedZones?.leftWallLogo?.group) targets.push(this.sharedZones.leftWallLogo.group);
+    return targets;
+  }
+
   update(dt) {
     if (!this.group.visible) return;
     const safeDt = Math.min(dt, 0.08);

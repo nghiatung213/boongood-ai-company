@@ -25,6 +25,26 @@
   flex-shrink: 0;
 }
 
+.brand-logo-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 1px 2px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  border-radius: var(--radius-pill);
+  transition: transform 0.14s ease, opacity 0.14s ease;
+}
+
+.brand-logo-trigger:hover {
+  transform: scale(1.03);
+}
+
+.brand-logo-trigger:active {
+  transform: scale(0.95);
+}
+
 .brand-logo-img {
   height: 19px;
   width: auto;
@@ -1432,80 +1452,167 @@
   color: var(--ink-secondary);
 }
 
-/* CEO Quick Actions Menu (Gloria) */
+/* Compact Adaptive Founder Quick Panel (Gloria & Harry) */
+.ceo-sheet-handle {
+  display: none;
+  justify-content: center;
+  padding: 6px 0 2px;
+  cursor: pointer;
+}
+
+.ceo-sheet-handle span {
+  width: 36px;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(94, 70, 58, 0.26);
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .ceo-sheet-handle {
+    display: flex;
+  }
+}
+
 .ceo-menu-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 12px 8px;
+  padding: 8px 11px 7px;
   border-bottom: 1px solid var(--border-hairline);
-  background: linear-gradient(135deg, rgba(255, 245, 240, 0.92), rgba(255, 238, 242, 0.85));
+  background: linear-gradient(135deg, rgba(255, 245, 240, 0.88), rgba(255, 238, 242, 0.82));
+}
+
+.ceo-menu-header.is-harry {
+  background: linear-gradient(135deg, rgba(236, 246, 255, 0.9), rgba(242, 248, 255, 0.84));
 }
 
 .ceo-menu-title-wrap {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 
 .ceo-crown-avatar {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   background: linear-gradient(135deg, #f9d29d, #f0a8b5);
-  font-size: 16px;
-  box-shadow: 0 2px 8px rgba(216, 138, 150, 0.35);
+  font-size: 14px;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(216, 138, 150, 0.32);
+}
+
+.ceo-crown-avatar.is-harry {
+  background: linear-gradient(135deg, #7eb2e8, #4f86c6);
+  box-shadow: 0 2px 6px rgba(79, 134, 198, 0.32);
 }
 
 .ceo-menu-header h3 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: 13.5px;
+  line-height: 1.2;
   color: var(--ink-primary);
+  white-space: nowrap;
 }
 
 .ceo-menu-header p {
   margin: 1px 0 0;
-  font-size: 10.5px;
+  font-size: 10px;
   color: var(--ink-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ceo-header-btns {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.ceo-header-icon-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--border-hairline);
+  background: rgba(255, 253, 249, 0.85);
+  color: var(--ink-primary);
+  font-size: 13px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.ceo-header-icon-btn:active {
+  transform: scale(0.92);
 }
 
 .ceo-menu-body {
-  padding: 10px 12px 12px;
+  padding: 8px 10px 10px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .ceo-primary-row {
   display: flex;
-  gap: 7px;
+  align-items: stretch;
+  gap: 6px;
 }
 
 .ceo-praise-btn {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
   border: none;
-  border-radius: 12px;
-  padding: 8px 10px;
-  font-size: 12px;
+  border-radius: 11px;
+  padding: 7px 10px;
+  font-size: 11.5px;
   font-weight: 700;
   color: #fffdf9;
+  white-space: nowrap;
   background: linear-gradient(135deg, #d86578, #e08d4f);
-  box-shadow: 0 4px 12px rgba(216, 101, 120, 0.3);
+  box-shadow: 0 3px 10px rgba(216, 101, 120, 0.28);
   cursor: pointer;
+}
+
+.ceo-praise-btn.is-harry {
+  background: linear-gradient(135deg, #4b83c3, #66a0de);
+  box-shadow: 0 3px 10px rgba(75, 131, 195, 0.28);
 }
 
 .ceo-praise-btn:active {
   transform: scale(0.97);
 }
 
+.ceo-secondary-btn {
+  flex: 0 0 auto;
+  border: 1px solid rgba(216, 101, 120, 0.35);
+  border-radius: 11px;
+  padding: 7px 9px;
+  background: rgba(255, 253, 249, 0.92);
+  color: var(--ink-primary);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ceo-secondary-btn:active {
+  transform: scale(0.97);
+}
+
 .ceo-section {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
 
 .ceo-activity-row {
@@ -1514,16 +1621,32 @@
   gap: 5px;
 }
 
+.ceo-harry-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
 .ceo-act-btn {
-  padding: 6px 5px;
-  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 6px;
+  border-radius: 99px;
   border: 1px solid var(--border-hairline);
-  background: rgba(255, 253, 249, 0.85);
+  background: rgba(255, 253, 249, 0.88);
   color: var(--ink-primary);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.15;
+  white-space: nowrap;
   cursor: pointer;
+  transition: transform 0.12s ease, background 0.14s ease;
+}
+
+.ceo-act-btn:active {
+  transform: scale(0.96);
 }
 
 .ceo-act-btn.active {
@@ -1535,7 +1658,7 @@
 .ceo-summon-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  gap: 5px;
 }
 
 .ceo-summon-btn {
@@ -1543,18 +1666,60 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  padding: 6px 6px;
-  border-radius: 10px;
+  padding: 5px 6px;
+  border-radius: 9px;
   border: 1px solid var(--border-hairline);
   background: rgba(255, 253, 249, 0.9);
   color: var(--ink-primary);
   font-size: 11px;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 }
 
 .ceo-summon-btn:hover {
   border-color: var(--accent-sofa);
+}
+
+/* Minimized Floating Mini-Pill */
+.ceo-mini-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 5px 4px 10px;
+}
+
+.ceo-mini-expand-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 2px;
+  border: none;
+  background: transparent;
+  color: var(--ink-primary);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ceo-mini-chevron {
+  font-size: 13px;
+  opacity: 0.72;
+}
+
+.ceo-mini-close-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--border-hairline);
+  background: rgba(255, 253, 249, 0.9);
+  color: var(--ink-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
 }
 
 /* Boongood × Memory Gallery Modal (Landscape-First Cozy Storybook Card) */
