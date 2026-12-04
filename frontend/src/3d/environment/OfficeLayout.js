@@ -164,11 +164,45 @@ export const CHARACTER_HOME_ZONE = {
 };
 
 /**
- * Open floor CEO Sign-Off spot where AUTONOMOUS agents step forward when WAITING_APPROVAL.
+ * Dedicated Founder placements (strictly separated from the 6 AI Agents).
+ * - gloria_windowsill: Seated on the cushioned bay-window bench overlooking the office
+ * - harry_spot: Standing warmly right beside Gloria's windowsill & the Couple Pixel Frame
+ * - gloria_visit_spot: Walkable floor spot directly below Gloria's window where Friends visit & present drafts
+ */
+export const FOUNDER_SPOTS = {
+  gloria_windowsill: {
+    position: [-0.05, 1.0, -5.24],
+    yaw: 0.04,
+    lookTarget: [-0.05, 1.35, 2.0],
+  },
+  harry_spot: {
+    position: [2.18, 0, -4.82],
+    yaw: -0.44, // Turned warmly slightly toward Gloria & the room
+    lookTarget: [-0.05, 1.55, -5.24],
+  },
+  gloria_visit_spot: {
+    position: [-0.05, 0, -3.72],
+    lookTarget: [-0.05, 1.85, -5.24],
+  },
+  couple_gallery: {
+    position: [3.02, 3.04, -5.94],
+  },
+};
+
+export const FOUNDER_OBSTACLES = [
+  // Gloria's cushioned bay-window bench
+  { minX: -1.55, maxX: 1.45, minZ: -6.1, maxZ: -4.98 },
+  // Harry's companion spot beside the windowsill & gallery
+  { minX: 1.78, maxX: 2.58, minZ: -5.22, maxZ: -4.42 },
+];
+
+/**
+ * Open floor CEO Sign-Off spot directly beneath Gloria's windowsill bench
+ * where AUTONOMOUS AI agents walk & present drafts when WAITING_APPROVAL.
  */
 export const CEO_APPROVAL_SPOT = {
-  position: [-0.25, 0, 2.05],
-  lookTarget: [-0.25, 1.0, 8.5],
+  position: [-0.05, 0, -3.72],
+  lookTarget: [-0.05, 1.85, -5.42],
 };
 
 /**

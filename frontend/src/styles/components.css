@@ -1357,3 +1357,503 @@
     display: none;
   }
 }
+
+/* ============================================================================
+   Milestone 5: Founder Edition (Gloria & Harry Tags, CEO Menu, Memory Gallery)
+   ============================================================================ */
+
+.founder-name-tag {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  padding: 3px 9px;
+  font-size: 11px;
+  box-shadow: 0 4px 12px rgba(43, 31, 26, 0.2);
+}
+
+.founder-name-tag.founder-gloria {
+  background: rgba(255, 248, 238, 0.94);
+  color: #6b2b39;
+  border: 1px solid rgba(216, 138, 150, 0.72);
+}
+
+.founder-name-tag.founder-harry {
+  background: rgba(238, 246, 255, 0.94);
+  color: #1f4572;
+  border: 1px solid rgba(79, 134, 198, 0.65);
+}
+
+/* Founder Profile Switcher inside Settings Modal */
+.founder-switcher-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.founder-switcher-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.founder-switcher-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.founder-switch-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-hairline);
+  background: rgba(255, 252, 247, 0.8);
+  color: var(--ink-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.16s ease, background 0.16s ease;
+}
+
+.founder-switch-btn.active {
+  border-color: var(--accent-sofa);
+  background: rgba(255, 241, 230, 0.96);
+  box-shadow: 0 3px 10px rgba(214, 98, 54, 0.16);
+}
+
+.founder-switch-title {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.founder-switch-btn small {
+  font-size: 10.5px;
+  color: var(--ink-secondary);
+}
+
+/* CEO Quick Actions Menu (Gloria) */
+.ceo-menu-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px 8px;
+  border-bottom: 1px solid var(--border-hairline);
+  background: linear-gradient(135deg, rgba(255, 245, 240, 0.92), rgba(255, 238, 242, 0.85));
+}
+
+.ceo-menu-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ceo-crown-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #f9d29d, #f0a8b5);
+  font-size: 16px;
+  box-shadow: 0 2px 8px rgba(216, 138, 150, 0.35);
+}
+
+.ceo-menu-header h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 14px;
+  color: var(--ink-primary);
+}
+
+.ceo-menu-header p {
+  margin: 1px 0 0;
+  font-size: 10.5px;
+  color: var(--ink-secondary);
+}
+
+.ceo-menu-body {
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ceo-primary-row {
+  display: flex;
+  gap: 7px;
+}
+
+.ceo-praise-btn {
+  flex: 1;
+  border: none;
+  border-radius: 12px;
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fffdf9;
+  background: linear-gradient(135deg, #d86578, #e08d4f);
+  box-shadow: 0 4px 12px rgba(216, 101, 120, 0.3);
+  cursor: pointer;
+}
+
+.ceo-praise-btn:active {
+  transform: scale(0.97);
+}
+
+.ceo-section {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ceo-activity-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.ceo-act-btn {
+  padding: 6px 5px;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background: rgba(255, 253, 249, 0.85);
+  color: var(--ink-primary);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.ceo-act-btn.active {
+  background: #3d2b24;
+  color: #fff8ee;
+  border-color: #3d2b24;
+}
+
+.ceo-summon-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ceo-summon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 6px;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background: rgba(255, 253, 249, 0.9);
+  color: var(--ink-primary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ceo-summon-btn:hover {
+  border-color: var(--accent-sofa);
+}
+
+/* Boongood × Memory Gallery Modal (Landscape-First Cozy Storybook Card) */
+.gallery-card {
+  position: relative;
+  z-index: 2;
+  width: min(840px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: rgba(255, 250, 243, 0.96);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1.5px solid rgba(217, 177, 95, 0.55);
+  border-radius: 20px;
+  box-shadow: 0 22px 54px rgba(32, 20, 14, 0.42);
+  overflow: hidden;
+}
+
+.gallery-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-hairline);
+  background: linear-gradient(90deg, rgba(255, 243, 232, 0.95), rgba(255, 247, 249, 0.92));
+}
+
+.gallery-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.gallery-heart-badge {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #e56d80, #f0a764);
+  color: #fff;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+
+.gallery-header h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: var(--ink-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gallery-header p {
+  margin: 1px 0 0;
+  font-size: 11px;
+  color: var(--ink-secondary);
+}
+
+.gallery-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.gallery-mode-pill {
+  padding: 6px 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(214, 98, 54, 0.35);
+  background: #fff6ea;
+  color: #6b3320;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.gallery-mode-pill.orig-active {
+  background: #2f5b8f;
+  color: #fff;
+  border-color: #2f5b8f;
+}
+
+.gallery-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px;
+  align-items: center;
+  overflow-y: auto;
+}
+
+.gallery-photo-pane {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gallery-frame-mat {
+  width: 100%;
+  aspect-ratio: 64 / 50;
+  max-height: 290px;
+  padding: 8px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #5a3a28, #3d2518);
+  box-shadow: inset 0 0 0 2px #dfc17b, 0 10px 26px rgba(42, 26, 18, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.gallery-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 7px;
+  background: #f8e6dc;
+  display: block;
+}
+
+.gallery-img.is-pixel {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.gallery-loading {
+  font-size: 12px;
+  color: #fff3de;
+  font-weight: 600;
+}
+
+.gallery-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: rgba(43, 31, 26, 0.72);
+  color: #fff;
+  font-size: 20px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  z-index: 3;
+}
+
+.gallery-nav-btn.prev {
+  left: 14px;
+}
+
+.gallery-nav-btn.next {
+  right: 14px;
+}
+
+.gallery-note-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 4px 4px 2px;
+}
+
+.gallery-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gallery-counter {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.gallery-author-tag {
+  font-size: 11px;
+  font-weight: 700;
+  color: #25528a;
+  background: #eaf3ff;
+  border: 1px solid rgba(79, 134, 198, 0.35);
+  border-radius: var(--radius-pill);
+  padding: 2px 9px;
+}
+
+.gallery-memory-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  color: #5c2432;
+  line-height: 1.25;
+}
+
+.gallery-memory-note {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fffdf9, #fff3e6);
+  border-left: 3.5px solid #e08266;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #3a2720;
+  font-style: italic;
+}
+
+.gallery-dots {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-top: 2px;
+}
+
+.gallery-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(120, 88, 72, 0.28);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+
+.gallery-dot.active {
+  background: #d86578;
+  transform: scale(1.3);
+}
+
+/* Compact Landscape Smartphone (iPhone 16 Pro Max 956×440) Gallery Fit */
+@media (orientation: landscape) and (max-height: 520px) {
+  .gallery-header {
+    padding: 7px 12px;
+  }
+  .gallery-header p {
+    display: none;
+  }
+  .gallery-stage {
+    padding: 10px 12px;
+    gap: 12px;
+  }
+  .gallery-frame-mat {
+    max-height: 245px;
+    padding: 6px;
+  }
+  .gallery-memory-title {
+    font-size: 16px;
+  }
+  .gallery-memory-note {
+    padding: 9px 11px;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+}
+
+/* Portrait Smartphone Stacked Gallery */
+@media (max-aspect-ratio: 6/5) and (max-width: 900px) {
+  .gallery-stage {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .gallery-title-wrap > div {
+    min-width: 0;
+  }
+  .gallery-header h2 {
+    font-size: 14px;
+  }
+  .gallery-header p {
+    display: none;
+  }
+  .gallery-mode-pill {
+    font-size: 11px;
+    padding: 5px 10px;
+  }
+  .gallery-frame-mat {
+    max-height: 250px;
+  }
+}
+
+@media (max-width: 520px) {
+  .gallery-header {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .gallery-title-wrap {
+    flex: 1 1 100%;
+  }
+  .gallery-header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

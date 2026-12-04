@@ -8,14 +8,15 @@ import { CHARACTER_META, CHARACTER_ORDER } from '../3d/characters/CharacterMeta.
  * narrow landscape phones like iPhone 16 Pro Max (956×440).
  */
 export class BubbleOverlay {
-  constructor(container, charactersMap) {
+  constructor(container, charactersMap, foundersMap = new Map()) {
     this.container = container;
     this.characters = charactersMap;
+    this.founders = foundersMap;
     this.projVec = new THREE.Vector3();
 
     this.nameTags = new Map();
     this.bubbles = new Map();
-    this.activeBubbleState = new Map(); // characterId -> { text, badge, isThinking }
+    this.activeBubbleState = new Map(); // entityId -> { text, badge, isThinking }
     this.hiddenForStudioPortrait = false;
     this.bubblesEnabled = true;
     this.focusFilterCharId = null; // When ChatDrawer is open, suppress unrelated background banter bubbles
@@ -38,33 +39,51 @@ export class BubbleOverlay {
   _initDom() {
     this.container.innerHTML = '';
 
+    // 1. Six Friends AI Agents
     for (const id of CHARACTER_ORDER) {
       const meta = CHARACTER_META[id];
-
-      // 1. Compact character name pill
-      const tag = document.createElement('div');
-      tag.className = 'char-name-tag';
-      tag.dataset.charTag = id;
-      tag.innerHTML = `<span class="char-tag-dot" style="background:${meta.accentColor}"></span>${meta.name}`;
-      this.container.appendChild(tag);
-      this.nameTags.set(id, tag);
-
-      // 2. Expressive speech bubble card
-      const bubble = document.createElement('div');
-      bubble.className = 'speech-bubble hidden';
-      bubble.dataset.charBubble = id;
-      bubble.style.setProperty('--char-accent', meta.accentColor);
-      bubble.innerHTML = `
-        <div class="speech-bubble-header">
-          <span class="speech-speaker-pill" style="background:${meta.accentColor}">${meta.name}</span>
-          <span class="speech-badge"></span>
-        </div>
-        <div class="speech-bubble-text"></div>
-        <div class="speech-bubble-tail"></div>
-      `;
-      this.container.appendChild(bubble);
-      this.bubbles.set(id, bubble);
+      this._createEntityOverlay(id, {
+        tagHtml: `<span class="char-tag-dot" style="background:${meta.accentColor}"></span>${meta.name}`,
+        speakerLabel: meta.name,
+        accentColor: meta.accentColor,
+        tagClass: 'char-name-tag',
+      });
     }
+
+    // 2. Strictly separate Founders (Gloria & Harry)
+    for (const [id, rig] of this.founders.entries()) {
+      const meta = rig.meta;
+      this._createEntityOverlay(id, {
+        tagHtml: meta.tagLabel || meta.name,
+        speakerLabel: meta.tagLabel || meta.name,
+        accentColor: meta.accentColor,
+        tagClass: `char-name-tag founder-name-tag founder-${id}`,
+      });
+    }
+  }
+
+  _createEntityOverlay(id, { tagHtml, speakerLabel, accentColor, tagClass }) {
+    const tag = document.createElement('div');
+    tag.className = tagClass;
+    tag.dataset.charTag = id;
+    tag.innerHTML = tagHtml;
+    this.container.appendChild(tag);
+    this.nameTags.set(id, tag);
+
+    const bubble = document.createElement('div');
+    bubble.className = 'speech-bubble hidden';
+    bubble.dataset.charBubble = id;
+    bubble.style.setProperty('--char-accent', accentColor);
+    bubble.innerHTML = `
+      <div class="speech-bubble-header">
+        <span class="speech-speaker-pill" style="background:${accentColor}">${speakerLabel}</span>
+        <span class="speech-badge"></span>
+      </div>
+      <div class="speech-bubble-text"></div>
+      <div class="speech-bubble-tail"></div>
+    `;
+    this.container.appendChild(bubble);
+    this.bubbles.set(id, bubble);
   }
 
   setStudioPortraitHidden(hidden) {
@@ -88,7 +107,7 @@ export class BubbleOverlay {
   }
 
   /**
-   * Displays a speech bubble above characterId.
+   * Displays a speech bubble above characterId or founderId.
    */
   showBubble(characterId, { text, badge = '', isThinking = false } = {}) {
     const bubble = this.bubbles.get(characterId);
@@ -128,7 +147,7 @@ export class BubbleOverlay {
   }
 
   clearAllBubbles() {
-    for (const id of CHARACTER_ORDER) {
+    for (const id of this.bubbles.keys()) {
       this.hideBubble(id);
     }
   }
@@ -157,13 +176,15 @@ export class BubbleOverlay {
     const safeRight = Math.max(12, this.safeInsets.right);
     const usableW = Math.max(160, viewportWidth - safeLeft - safeRight);
 
-    for (const [id, rig] of this.characters.entries()) {
+    const allEntities = [...this.characters.entries(), ...this.founders.entries()];
+
+    for (const [id, rig] of allEntities) {
       const tag = this.nameTags.get(id);
       const bubble = this.bubbles.get(id);
       const allowedByFocus = !this.focusFilterCharId || this.focusFilterCharId === id;
       const hasBubble = this.activeBubbleState.has(id) && this.bubblesEnabled && allowedByFocus;
 
-      if (this.hiddenForStudioPortrait) {
+      if (this.hiddenForStudioPortrait || !rig.root.visible) {
         if (tag) tag.style.display = 'none';
         if (bubble) bubble.classList.add('hidden');
         continue;
@@ -218,16 +239,17 @@ export class BubbleOverlay {
           bubble.classList.add('hidden');
         }
         if (tag) {
+          const minTagTop = isShortLandscape ? 30 : 40;
           const tagInView =
             inFront &&
             sx >= safeLeft - 24 &&
             sx <= viewportWidth - safeRight + 24 &&
-            sy >= safeTop + 16 &&
+            sy >= 4 &&
             sy <= viewportHeight - safeBottom + 20;
           tag.style.display = tagInView ? 'inline-flex' : 'none';
           if (tagInView) {
             tag.style.left = `${sx}px`;
-            tag.style.top = `${sy}px`;
+            tag.style.top = `${Math.max(minTagTop, sy)}px`;
           }
         }
       }

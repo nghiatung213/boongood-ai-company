@@ -7,10 +7,13 @@ import { SceneManager } from './3d/SceneManager.js';
 import { EmoteParticles } from './3d/EmoteParticles.js';
 import { CHARACTER_META, CHARACTER_ORDER } from './3d/characters/CharacterMeta.js';
 import { createCharacter } from './3d/characters/CharacterFactory.js';
+import { createFounderAvatar } from './3d/characters/founders/FounderFactory.js';
+import { disposeObject3D } from './3d/utils/dispose.js';
 import { StudioInspectController } from './3d/StudioInspectController.js';
 import { OfficeEnvironment } from './3d/environment/OfficeEnvironment.js';
 import {
   CHARACTER_HOME_ZONE,
+  FOUNDER_SPOTS,
   ZONE_DEFINITIONS,
   getOfficeOverviewCamera,
   getSofaFocusCamera,
@@ -24,6 +27,8 @@ import { ControlHub } from './ui/ControlHub.js';
 import { BubbleOverlay } from './ui/BubbleOverlay.js';
 import { CharacterDock } from './ui/CharacterDock.js';
 import { ChatDrawer } from './ui/ChatDrawer.js';
+import { CeoQuickActionsMenu } from './ui/CeoQuickActionsMenu.js';
+import { MemoryGalleryModal } from './ui/MemoryGalleryModal.js';
 import { SettingsModal } from './ui/SettingsModal.js';
 import { StudioPanel } from './ui/StudioPanel.js';
 
@@ -39,6 +44,8 @@ function bootstrapApp() {
   const dockEl = document.getElementById('character-dock');
   const studioPanelEl = document.getElementById('studio-panel');
   const chatSheetEl = document.getElementById('chat-sheet');
+  const ceoMenuEl = document.getElementById('ceo-quick-menu');
+  const galleryModalEl = document.getElementById('memory-gallery-modal');
   const settingsModalEl = document.getElementById('settings-modal');
 
   // Lightweight zone & event toast indicator
@@ -67,13 +74,35 @@ function bootstrapApp() {
   sceneManager.scene.add(officeEnv.group);
   sceneManager.setStudioStageVisible(false);
 
-  // Build all 6 Vinyl Chibi Friends characters & place them at their personal work desks
+  // Build all 6 Vinyl Chibi Friends AI Agents & place them at their personal work desks
   const characters = new Map();
   for (const id of CHARACTER_ORDER) {
     const rig = createCharacter(id);
     characters.set(id, rig);
     sceneManager.scene.add(rig.root);
   }
+
+  // Build strictly separate Founder 3D Avatars: Gloria (Sếp Bông) & Harry (Anh chồng)
+  const founders = new Map();
+  const gloriaRig = createFounderAvatar('gloria');
+  const harryRig = createFounderAvatar('harry');
+  founders.set('gloria', gloriaRig);
+  founders.set('harry', harryRig);
+  sceneManager.scene.add(gloriaRig.root);
+  sceneManager.scene.add(harryRig.root);
+
+  function placeFoundersAtSpots() {
+    const gSpot = FOUNDER_SPOTS.gloria_windowsill;
+    gloriaRig.root.position.set(...gSpot.position);
+    gloriaRig.root.rotation.y = gSpot.yaw;
+    gloriaRig.setTargetYaw(gSpot.yaw);
+
+    const hSpot = FOUNDER_SPOTS.harry_spot;
+    harryRig.root.position.set(...hSpot.position);
+    harryRig.root.rotation.y = hSpot.yaw;
+    harryRig.setTargetYaw(hSpot.yaw);
+  }
+  placeFoundersAtSpots();
 
   function placeCharactersAtHomeDesks() {
     for (const id of CHARACTER_ORDER) {
@@ -98,12 +127,13 @@ function bootstrapApp() {
   let followedCharacterId = null;
   let activeChatAgentId = null;
 
-  // 2D Projected Speech Bubble & Name Tag Overlay
-  const bubbleOverlay = new BubbleOverlay(bubbleLayer, characters);
+  // 2D Projected Speech Bubble & Name Tag Overlay (AI Agents + Founders)
+  const bubbleOverlay = new BubbleOverlay(bubbleLayer, characters, founders);
 
-  // Zero-Token Living World Engine (reads all 5 Friends × BoonGood JSON lore files)
+  // Zero-Token Living World Engine (5 Friends JSON lore + Founder interactions)
   const worldEngine = new LivingWorldEngine({
     characters,
+    founders,
     officeEnv,
     sceneManager,
     bubbleOverlay,
@@ -218,6 +248,7 @@ function bootstrapApp() {
   function focusOfficeOverview(instant = false) {
     cameraPreset = 'overview';
     followedCharacterId = null;
+    ceoMenu?.hide();
     if (chatDrawer.open) {
       chatDrawer.close();
     }
@@ -235,11 +266,55 @@ function bootstrapApp() {
   function focusSofaPreset() {
     cameraPreset = 'sofa';
     followedCharacterId = null;
+    ceoMenu?.hide();
     officeEnv.highlightZone('orange_sofa');
     const cam = getSofaFocusCamera(window.innerWidth, window.innerHeight);
     sceneManager.focusCamera(cam.position, cam.target, false);
     showZoneToast('🛋️ Góc Sofa cam Central Perk');
     syncUiState();
+  }
+
+  function openMemoryGallery(startIndex = null) {
+    if (!officeEnv.coupleGallery) return;
+    ceoMenu?.hide();
+    if (chatDrawer.open) chatDrawer.close();
+    audio.playNotificationTing('saved');
+    const galleryCenter = officeEnv.coupleGallery.getWorldCenter(new THREE.Vector3());
+    emotes.burstForExpression(galleryCenter, 'hearts');
+    memoryGallery.openGallery(startIndex);
+  }
+
+  function openGloriaMenu() {
+    if (chatDrawer.open) chatDrawer.close();
+    audio.playUiClick();
+    cameraPreset = 'overview';
+    followedCharacterId = null;
+    officeEnv.highlightZone(null);
+    for (const rig of characters.values()) {
+      rig.setSelected(false);
+    }
+    characterDock.setSelected(null);
+
+    const gPos = FOUNDER_SPOTS.gloria_windowsill.position;
+    const landscape = isLandscapeViewport();
+    sceneManager.setCameraViewShift(0, 0);
+    sceneManager.focusCamera(
+      new THREE.Vector3(gPos[0] + 0.65, gPos[1] + (landscape ? 1.55 : 1.85), gPos[2] + (landscape ? 3.55 : 4.25)),
+      new THREE.Vector3(gPos[0] + 0.45, gPos[1] + 0.95, gPos[2]),
+      false
+    );
+
+    gloriaRig.setExpression('happy');
+    gloriaRig.setGesture('shy_smile_hand');
+    emotes.burstForExpression(gloriaRig.getWorldHeadTop(), 'hearts');
+    ceoMenu.show(worldEngine.gloriaActivity);
+    syncUiState();
+  }
+
+  function triggerHarryInteraction() {
+    ceoMenu?.hide();
+    worldEngine.triggerHarrySweetMoment({ manual: true });
+    showZoneToast('💙 Anh chồng Harry đang nhắn lời ngọt ngào cho Sếp Bông!');
   }
 
   function frameCharacterForConversation(characterId) {
@@ -265,6 +340,7 @@ function bootstrapApp() {
     const rig = characters.get(characterId);
     if (!rig) return;
 
+    ceoMenu?.hide();
     const wasSameChatOpen = chatDrawer.open && activeChatAgentId === characterId;
 
     // Unlock previously chatted character if switching to another Friend
@@ -321,6 +397,7 @@ function bootstrapApp() {
 
     cameraPreset = 'overview';
     followedCharacterId = null;
+    ceoMenu?.hide();
     if (chatDrawer.open) {
       chatDrawer.close();
     }
@@ -350,11 +427,16 @@ function bootstrapApp() {
   }
 
   function enterStudioMode() {
+    ceoMenu?.hide();
+    memoryGallery?.close();
     if (chatDrawer.open) chatDrawer.close();
     controlHub.setOpen(false);
     worldEngine.setPaused(true);
     officeEnv.setVisible(false);
     officeEnv.highlightZone(null);
+    for (const rig of founders.values()) {
+      rig.root.visible = false;
+    }
     characterDock.hide();
     sceneManager.setCameraViewShift(0, 0);
     studioController.enter('lineup', false);
@@ -368,6 +450,10 @@ function bootstrapApp() {
     studioPanel.hide();
     sceneManager.setStudioStageVisible(false);
     officeEnv.setVisible(true);
+    for (const rig of founders.values()) {
+      rig.root.visible = true;
+    }
+    placeFoundersAtSpots();
     placeCharactersAtHomeDesks();
     characterDock.show();
     focusOfficeOverview(false);
@@ -609,6 +695,47 @@ function bootstrapApp() {
     syncUiState();
   }
 
+  const ceoMenu = new CeoQuickActionsMenu(ceoMenuEl, {
+    onPraiseTeam: () => {
+      ceoMenu.hide();
+      focusOfficeOverview(false);
+      worldEngine.triggerTeamPraise();
+      showZoneToast('🎉 Cả team Boongood đang hò reo cảm ơn Sếp Bông!');
+    },
+    onSummonAgent: (agentId) => {
+      audio.playUiClick();
+      const meta = CHARACTER_META[agentId];
+      showZoneToast(`📣 Đang gọi ${meta ? meta.name : agentId} tới dưới cửa sổ Sếp Bông!`);
+      worldEngine.summonAgentToWindow(agentId);
+    },
+    onChangeActivity: (activityId) => {
+      audio.playUiClick();
+      worldEngine.setGloriaActivity(activityId);
+      const labelMap = {
+        admire: '😊 Sếp Bông đang cười duyên ngắm phố',
+        coffee: '☕ Sếp Bông đang nhâm nhi cà phê bên cửa sổ',
+        tablet: '📱 Sếp Bông đang xem mẫu thiết kế mới',
+      };
+      showZoneToast(labelMap[activityId] || '👑 Đã đổi hoạt động Sếp Bông');
+    },
+    onOpenGallery: () => {
+      openMemoryGallery();
+    },
+    onClose: () => {
+      syncUiState();
+    },
+  });
+
+  const memoryGallery = new MemoryGalleryModal(galleryModalEl, {
+    coupleGallery: officeEnv.coupleGallery,
+    onNavigate: () => {
+      audio.playUiClick();
+    },
+    onClose: () => {
+      worldEngine.triggerGalleryCloseComment();
+    },
+  });
+
   const settingsModal = new SettingsModal(settingsModalEl, {
     apiClient,
     onConfigSaved: () => {
@@ -619,6 +746,28 @@ function bootstrapApp() {
           : '✨ Đã chuyển sang Demo Mode 0-token!'
       );
     },
+    onFounderChanged: (founderId) => {
+      if (chatDrawer.open) {
+        chatDrawer.render();
+      }
+      showZoneToast(
+        founderId === 'harry'
+          ? '💙 Đã chuyển hồ sơ: Anh chồng • Harry'
+          : '👑 Đã chuyển hồ sơ: Sếp Bông • Gloria'
+      );
+    },
+  });
+
+  // Keyboard Escape shortcut to cleanly dismiss active overlays on iPad/Desktop
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (memoryGallery.open) {
+      memoryGallery.close();
+    } else if (ceoMenu.open) {
+      ceoMenu.hide();
+    } else if (!settingsModalEl.classList.contains('hidden')) {
+      settingsModal.close();
+    }
   });
 
   // Boot cleanly in Overview mode with Control Hub collapsed so 85-90% of viewport shows 3D office
@@ -646,11 +795,13 @@ function bootstrapApp() {
     });
   }
 
-  // Raycast click picking for Characters (Open Chat + Poke) & all 12 Office Zones
+  // Raycast click picking for 6 AI Characters, Founders (Gloria/Harry), Couple Pixel Gallery & 12 Office Zones
   // Pre-cache target root arrays once to avoid per-tap allocations (threejs-performance).
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   const characterRoots = Array.from(characters.values()).map((r) => r.root);
+  const founderRoots = Array.from(founders.values()).map((r) => r.root);
+  const galleryRaycastTargets = officeEnv.coupleGallery ? [officeEnv.coupleGallery.group] : [];
   const zoneRaycastTargets = officeEnv.getRaycastTargets();
   let pointerDownPos = null;
 
@@ -669,7 +820,7 @@ function bootstrapApp() {
     pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointer, sceneManager.camera);
 
-    // Priority 1: Characters
+    // Priority 1: 6 AI Friends Characters
     const charHits = raycaster.intersectObjects(characterRoots, true);
     const hitChar = charHits.find((h) => h.object.userData?.characterId);
     if (hitChar) {
@@ -684,8 +835,31 @@ function bootstrapApp() {
       return;
     }
 
-    // Priority 2: 12 Office Zones (only when not in Studio Mode — excludes NYC exterior backdrop)
     if (!studioController.active) {
+      // Priority 2: Founders (Gloria -> CEO Quick Actions, Harry -> Sweet 0-token interaction)
+      const founderHits = raycaster.intersectObjects(founderRoots, true);
+      const hitFounder = founderHits.find((h) => h.object.userData?.founderId);
+      if (hitFounder) {
+        const fId = hitFounder.object.userData.founderId;
+        if (fId === 'gloria') {
+          openGloriaMenu();
+        } else if (fId === 'harry') {
+          triggerHarryInteraction();
+        }
+        return;
+      }
+
+      // Priority 3: Interactive 3D Couple Pixel Frame on the brick wall
+      if (galleryRaycastTargets.length > 0) {
+        const galleryHits = raycaster.intersectObjects(galleryRaycastTargets, true);
+        const hitGallery = galleryHits.find((h) => h.object.userData?.galleryFrame);
+        if (hitGallery) {
+          openMemoryGallery();
+          return;
+        }
+      }
+
+      // Priority 4: 12 Office Zones (excludes NYC exterior backdrop)
       const zoneHits = raycaster.intersectObjects(zoneRaycastTargets, true);
       const hitZone = zoneHits.find((h) => h.object.userData?.zoneId);
       if (hitZone) {
@@ -699,18 +873,24 @@ function bootstrapApp() {
     sceneManager,
     officeEnv,
     characters,
+    founders,
     bubbleOverlay,
     worldEngine,
     audio,
     apiClient,
     controlHub,
     chatDrawer,
+    ceoMenu,
+    memoryGallery,
     settingsModal,
     studioController,
     studioPanel,
     focusOfficeOverview,
     focusSofaPreset,
     openCharacterChat,
+    openGloriaMenu,
+    triggerHarryInteraction,
+    openMemoryGallery,
     focusOfficeCharacter: (id, opts) => openCharacterChat(id, opts),
     focusOfficeZone,
     enterStudioMode,
@@ -748,6 +928,9 @@ function bootstrapApp() {
     for (const rig of characters.values()) {
       rig.update(dt);
     }
+    for (const rig of founders.values()) {
+      rig.update(dt);
+    }
 
     // Gentle camera tracking when in Follow preset and not manually dragging
     if (!studioController.active && cameraPreset === 'follow' && followedCharacterId && !chatDrawer.open) {
@@ -776,6 +959,14 @@ function bootstrapApp() {
   // Release GPU buffers & textures cleanly when unloading
   window.addEventListener('pagehide', () => {
     realtimeBridge.disconnect?.();
+    for (const rig of characters.values()) {
+      rig.dispose?.();
+      disposeObject3D(rig.root);
+    }
+    for (const rig of founders.values()) {
+      rig.dispose?.();
+      disposeObject3D(rig.root);
+    }
     officeEnv.dispose();
     sceneManager.dispose();
   });

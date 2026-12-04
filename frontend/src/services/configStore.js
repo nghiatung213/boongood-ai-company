@@ -1,4 +1,39 @@
+import foundersData from '../data/founders.json';
+
 const CONFIG_STORAGE_KEY = 'boongood_runtime_config_v1';
+const FOUNDER_STORAGE_KEY = 'boongood_active_founder_v1';
+
+export function getFounderProfiles() {
+  return foundersData.founders || [];
+}
+
+export function getActiveFounderId() {
+  try {
+    const saved = localStorage.getItem(FOUNDER_STORAGE_KEY);
+    if (saved && getFounderProfiles().some((f) => f.id === saved)) {
+      return saved;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return foundersData.default_founder_id || 'gloria';
+}
+
+export function setActiveFounderId(founderId) {
+  const valid = getFounderProfiles().find((f) => f.id === founderId);
+  const nextId = valid ? valid.id : foundersData.default_founder_id || 'gloria';
+  try {
+    localStorage.setItem(FOUNDER_STORAGE_KEY, nextId);
+  } catch {
+    // Ignore storage errors
+  }
+  return nextId;
+}
+
+export function getActiveFounderProfile() {
+  const id = getActiveFounderId();
+  return getFounderProfiles().find((f) => f.id === id) || getFounderProfiles()[0];
+}
 
 function readEnvDefaults() {
   return {

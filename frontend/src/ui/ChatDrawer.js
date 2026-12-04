@@ -1,5 +1,6 @@
 import { CHARACTER_META } from '../3d/characters/CharacterMeta.js';
 import { compressImageForChat } from '../utils/imageCompressor.js';
+import { getActiveFounderProfile } from '../services/configStore.js';
 
 function escapeHtml(raw) {
   return String(raw || '')
@@ -312,11 +313,14 @@ export class ChatDrawer {
     }
 
     if (!this.messages || this.messages.length === 0) {
+      const founder = getActiveFounderProfile();
+      const greet = founder?.chat_greeting_prefix || 'Chào sếp Bông!';
+      const addr = founder?.address_as || 'sếp Bông';
       return `
         <div class="chat-empty">
           <div class="chat-empty-avatar" style="background:${meta.accentColor}">${meta.name[0]}</div>
-          <strong>Chào sếp Bông! Em là ${meta.fullName}</strong>
-          <p>Sếp có thể nhắn hỏi việc, gửi ảnh sản phẩm/bao bì để em góp ý trực tiếp, hoặc bấm lưu câu trả lời hay thẳng lên Google Drive với 0 token AI.</p>
+          <strong>${escapeHtml(greet)} Em là ${meta.fullName}</strong>
+          <p>${escapeHtml(addr)} có thể nhắn hỏi việc, gửi ảnh sản phẩm/bao bì để em góp ý trực tiếp, hoặc bấm lưu câu trả lời hay thẳng lên Google Drive với 0 token AI.</p>
         </div>
       `;
     }

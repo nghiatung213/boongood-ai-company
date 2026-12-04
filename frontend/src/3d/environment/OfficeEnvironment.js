@@ -22,6 +22,7 @@ export class OfficeEnvironment {
     this.workDesks = buildWorkDesks();
     this.nycBackdrop = buildNycBackdrop();
     this.boongoodSign = this.roomShell.boongoodSign;
+    this.coupleGallery = this.roomShell.coupleGallery;
 
     this.group.add(this.nycBackdrop.group);
     this.group.add(this.roomShell.group);

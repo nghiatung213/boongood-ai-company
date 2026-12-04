@@ -232,4 +232,52 @@ body[data-theme='evening'] #canvas-container {
     max-width: none;
     max-height: 46vh;
   }
+
+  #ceo-quick-menu {
+    top: auto;
+    right: calc(10px + var(--safe-right));
+    left: calc(10px + var(--safe-left));
+    bottom: calc(10px + var(--safe-bottom));
+    width: auto;
+    max-width: none;
+  }
+}
+
+/* CEO Quick Actions Floating Card (Landscape: cozy right-side compact popover) */
+#ceo-quick-menu {
+  position: absolute;
+  right: calc(12px + var(--safe-right));
+  top: calc(54px + var(--safe-top));
+  width: min(334px, calc(100vw - 24px));
+  max-height: calc(100vh - 68px - var(--safe-top) - var(--safe-bottom));
+  z-index: 38;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-glass-strong);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(216, 138, 150, 0.42);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  overflow-y: auto;
+}
+
+/* Boongood × Memory Gallery Modal (Landscape-first) */
+#memory-gallery-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 62;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(12px + var(--safe-left));
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  #ceo-quick-menu {
+    top: calc(44px + var(--safe-top));
+    right: calc(10px + var(--safe-right));
+    width: 316px;
+    max-height: calc(100vh - 54px - var(--safe-top) - var(--safe-bottom));
+  }
 }

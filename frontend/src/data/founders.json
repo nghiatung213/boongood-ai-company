@@ -1,0 +1,33 @@
+{
+  "default_founder_id": "gloria",
+  "founders": [
+    {
+      "id": "gloria",
+      "name": "Gloria",
+      "nickname": "Sếp Bông",
+      "tag_label": "👑 Sếp Bông • Gloria",
+      "role": "CEO & Final Approver",
+      "short_role": "CEO · Người duyệt cuối",
+      "accent_color": "#d88a96",
+      "badge_bg": "#fff8ee",
+      "address_as": "sếp Bông",
+      "chat_greeting_prefix": "Chào sếp Bông!",
+      "backend_context_prefix": "",
+      "spot_id": "gloria_windowsill"
+    },
+    {
+      "id": "harry",
+      "name": "Harry",
+      "nickname": "Anh chồng",
+      "tag_label": "💙 Anh chồng • Harry",
+      "role": "Co-Founder & Admin",
+      "short_role": "Co-Founder · Anh chồng",
+      "accent_color": "#4f86c6",
+      "badge_bg": "#eef5ff",
+      "address_as": "anh Harry",
+      "chat_greeting_prefix": "Chào anh Harry (anh chồng của sếp Bông)!",
+      "backend_context_prefix": "[Người đang trò chuyện là Co-Founder Harry — anh chồng của sếp Bông. Hãy xưng hô thân thiện là \"anh Harry\" hoặc \"anh chồng\" và giữ đúng phong cách nhân vật Friends.]\n",
+      "spot_id": "harry_spot"
+    }
+  ]
+}

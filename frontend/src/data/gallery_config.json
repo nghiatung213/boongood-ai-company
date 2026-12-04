@@ -1,0 +1,42 @@
+{
+  "gallery_title": "Boongood × Memory Gallery",
+  "gallery_subtitle": "Góc kỷ niệm riêng của Sếp Bông & Anh chồng",
+  "pixel_resolution": 60,
+  "captions": [
+    {
+      "id": "memory_1",
+      "title": "She's My Lobster",
+      "note": "Dù cả hội Friends dưới kia có ồn ào tới đâu, góc bình yên nhất trong văn phòng này vẫn luôn là chỗ vợ ngồi — có anh chồng ở ngay cạnh đây rồi."
+    },
+    {
+      "id": "memory_2",
+      "title": "RESERVED cho riêng Sếp Bông",
+      "note": "Quán Central Perk có chiếc sofa cam giữ chỗ cho 6 người, còn cả văn phòng Boongood này và cả anh chồng đều RESERVED riêng cho một mình em."
+    },
+    {
+      "id": "memory_3",
+      "title": "The One With The White Áo Dài",
+      "note": "Xây cả một văn phòng 3D với 6 nhân sự AI, suy cho cùng chỉ để anh chồng ngày nào mở lên cũng được ngắm vợ mặc áo dài trắng cười xinh."
+    },
+    {
+      "id": "memory_4",
+      "title": "Quy tắc số 1 của Boongood",
+      "note": "Điều 1: Mọi quyết định duyệt mẫu của sếp Bông đều đúng. Điều 2: Nếu anh chồng có ý kiến khác, mời xem lại Điều 1."
+    },
+    {
+      "id": "memory_5",
+      "title": "Anh chồng không chia sẻ sếp Bông",
+      "note": "Joey không bao giờ chia sẻ đồ ăn, còn anh chồng thì không chia sẻ vợ với deadline đâu nhé. Làm việc vừa thôi, nghỉ tay đi ăn ngon với anh nào!"
+    },
+    {
+      "id": "memory_6",
+      "title": "Lương tháng của anh chồng",
+      "note": "Tuyển hẳn 6 nhân sự từ New York về chạy việc không lương, riêng anh chồng chỉ xin nhận thưởng bằng một cái ôm của sếp thôi."
+    },
+    {
+      "id": "memory_7",
+      "title": "Lệnh nghỉ giải lao từ anh chồng",
+      "note": "Nếu đang mở tới bức ảnh này thì vợ nhớ uống một ngụm nước, thả lỏng vai và nhắn ngay cho anh chồng món em đang thèm nhé."
+    }
+  ]
+}

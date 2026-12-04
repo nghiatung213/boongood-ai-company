@@ -17,13 +17,14 @@ function damp(current, target, lambda, dt) {
  * by implementing the same pivot socket contract.
  */
 export class AgentRig {
-  constructor({ meta, parts, faceManager, coffeeProp, guitarProp }) {
+  constructor({ meta, parts, faceManager, coffeeProp, guitarProp, tabletProp = null }) {
     this.id = meta.id;
     this.meta = meta;
     this.parts = parts;
     this.face = faceManager;
     this.coffeeProp = coffeeProp;
     this.guitarProp = guitarProp;
+    this.tabletProp = tabletProp;
 
     this.root = parts.rootGroup;
     this.uiAnchor = parts.uiAnchor;
@@ -32,12 +33,23 @@ export class AgentRig {
     this.gesture = 'idle_talk';
     this.isWalking = false;
     this.isSelected = false;
+    this.sittingMode = false;
     this.walkSpeed = 1.0;
 
     this._time = Math.random() * 10;
     this._gestureTime = 0;
     this._targetYaw = 0;
     this._hasTargetYaw = false;
+  }
+
+  setSittingMode(sitting) {
+    this.sittingMode = Boolean(sitting);
+    if (this.parts.shadowBlob) {
+      this.parts.shadowBlob.visible = !this.sittingMode;
+    }
+    if (this.parts.stateRing) {
+      this.parts.stateRing.visible = !this.sittingMode;
+    }
   }
 
   setExpression(expression) {
@@ -54,8 +66,15 @@ export class AgentRig {
       this.gesture = next;
       this._gestureTime = 0;
     }
-    this.coffeeProp.visible = next === 'sip_coffee';
-    this.guitarProp.visible = next === 'play_guitar';
+    if (this.coffeeProp) {
+      this.coffeeProp.visible = next === 'sip_coffee' || next === 'offer_coffee';
+    }
+    if (this.guitarProp) {
+      this.guitarProp.visible = next === 'play_guitar';
+    }
+    if (this.tabletProp) {
+      this.tabletProp.visible = next === 'review_tablet';
+    }
   }
 
   setWalking(walking, speed = 1.0) {
@@ -170,6 +189,13 @@ export class AgentRig {
       this._applyGesturePose(pose, this.gesture, gt);
     }
 
+    // Seated windowsill posture: legs bent warmly downward over bench edge with gentle relaxed swing
+    if (this.sittingMode && !this.isWalking) {
+      pose.bodyY *= 0.45;
+      pose.lLegX = -0.68 + Math.sin(t * 1.85) * 0.14;
+      pose.rLegX = -0.68 + Math.sin(t * 1.85 + Math.PI) * 0.14;
+    }
+
     // 5. Damped smooth interpolation onto articulated joints
     const k = 12;
     const { bodyPivot, torsoGroup, headPivot, leftArm, rightArm, leftLeg, rightLeg } = this.parts;
@@ -282,6 +308,35 @@ export class AgentRig {
       pose.lArmZ = 0.24;
       pose.rArmX = -0.82 + strum * 0.26;
       pose.rArmZ = -0.26;
+    } else if (gesture === 'shy_smile_hand') {
+      // Gloria's signature charming hand-near-mouth smile pose from gloria_ref.jpg!
+      const sway = Math.sin(gt * 1.9);
+      pose.headRotZ = 0.09 + sway * 0.035;
+      pose.headRotX = -0.04;
+      pose.rArmX = -1.68 + sway * 0.05;
+      pose.rArmZ = -0.44;
+      pose.rArmY = 0.36;
+      pose.lArmX = -0.24;
+      pose.lArmZ = -0.18;
+    } else if (gesture === 'offer_coffee') {
+      // Harry warmly lifting a coffee cup toward Gloria
+      const offer = 0.5 + 0.5 * Math.sin(gt * 2.4);
+      pose.torsoRotX = 0.08;
+      pose.headRotZ = -0.06;
+      pose.rArmX = -1.12 - offer * 0.22;
+      pose.rArmZ = 0.14;
+      pose.rArmY = 0.16;
+      pose.lArmX = -0.14;
+      pose.lArmZ = -0.16;
+    } else if (gesture === 'review_tablet') {
+      // Gloria calmly reviewing design drafts on her CEO tablet
+      const nod = Math.sin(gt * 1.6);
+      pose.headRotX = 0.12 + nod * 0.03;
+      pose.rArmX = -0.95;
+      pose.rArmZ = -0.18;
+      pose.rArmY = 0.22;
+      pose.lArmX = -0.82;
+      pose.lArmZ = 0.22;
     }
   }
 

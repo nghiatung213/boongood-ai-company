@@ -112,3 +112,57 @@ export function createSwatchFanProp() {
   });
   return group;
 }
+
+/**
+ * Sleek ivory & rose-gold CEO approval tablet prop for Gloria's "Duyệt mẫu" windowsill activity.
+ */
+export function createTabletProp() {
+  const group = new THREE.Group();
+  group.name = 'prop_ceo_tablet';
+
+  const frameMat = new THREE.MeshStandardMaterial({
+    color: '#e6c5b8',
+    roughness: 0.32,
+    metalness: 0.42,
+  });
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 160;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff9f0';
+  ctx.fillRect(0, 0, 128, 160);
+  ctx.fillStyle = '#145924';
+  ctx.fillRect(10, 12, 108, 22);
+  ctx.fillStyle = '#f4c542';
+  ctx.fillRect(14, 44, 100, 48);
+  ctx.fillStyle = '#e8d7c5';
+  ctx.fillRect(14, 102, 72, 10);
+  ctx.fillRect(14, 118, 92, 10);
+  ctx.fillStyle = '#2d8a56';
+  ctx.beginPath();
+  ctx.roundRect(74, 134, 40, 16, 6);
+  ctx.fill();
+
+  const screenTex = new THREE.CanvasTexture(canvas);
+  screenTex.colorSpace = THREE.SRGBColorSpace;
+  const screenMat = new THREE.MeshStandardMaterial({
+    map: screenTex,
+    emissive: '#fff4df',
+    emissiveMap: screenTex,
+    emissiveIntensity: 0.35,
+    roughness: 0.2,
+  });
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.3, 0.018), frameMat);
+  group.add(body);
+
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.265), screenMat);
+  screen.position.z = 0.01;
+  group.add(screen);
+
+  group.position.set(-0.04, 0.06, 0.05);
+  group.rotation.set(-0.35, -0.22, 0.1);
+  group.visible = false;
+  return group;
+}

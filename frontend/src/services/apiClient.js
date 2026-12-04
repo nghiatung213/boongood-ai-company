@@ -1,5 +1,5 @@
 import { DemoFallbackEngine } from './demoFallback.js';
-import { isBackendConfigured, loadRuntimeConfig } from './configStore.js';
+import { getActiveFounderProfile, isBackendConfigured, loadRuntimeConfig } from './configStore.js';
 
 /**
  * Backend Stage 2 REST API Client with automatic Demo Mode fallback.
@@ -108,19 +108,24 @@ export class ApiClient {
    * or clean JSON otherwise).
    */
   async sendChat({ agentId, message, sessionId = 'default', useSearch = false, compressedImage = null }) {
+    const founder = getActiveFounderProfile();
     if (!this.isLiveMode()) {
       return this.demo.sendChat({
         agentId,
         message,
         useSearch,
         hasImage: Boolean(compressedImage),
+        founderProfile: founder,
       });
     }
+
+    const prefix = founder?.backend_context_prefix || '';
+    const outgoingMessage = prefix ? `${prefix}${message}` : message;
 
     if (compressedImage?.blob) {
       const form = new FormData();
       form.append('agent_id', agentId);
-      form.append('message', message);
+      form.append('message', outgoingMessage);
       form.append('session_id', sessionId);
       form.append('use_search', useSearch ? 'true' : 'false');
       form.append('image', compressedImage.blob, compressedImage.fileName || 'photo.jpg');
@@ -135,7 +140,7 @@ export class ApiClient {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         agent_id: agentId,
-        message,
+        message: outgoingMessage,
         session_id: sessionId,
         use_search: Boolean(useSearch),
       }),

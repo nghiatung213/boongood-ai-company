@@ -1,18 +1,22 @@
 import {
+  getActiveFounderId,
+  getFounderProfiles,
   loadRuntimeConfig,
   resetRuntimeConfig,
   saveRuntimeConfig,
+  setActiveFounderId,
 } from '../services/configStore.js';
 
 /**
- * Clean Glassmorphism Settings Modal allowing sếp Bông to configure Backend Stage 2 URL,
- * X-API-Key, and Supabase Realtime credentials right from mobile or desktop browser.
+ * Clean Glassmorphism Settings Modal allowing Gloria & Harry to switch active Founder profile
+ * and configure Backend Stage 2 URL, X-API-Key, and Supabase Realtime credentials.
  */
 export class SettingsModal {
-  constructor(container, { apiClient, onConfigSaved }) {
+  constructor(container, { apiClient, onConfigSaved, onFounderChanged }) {
     this.container = container;
     this.api = apiClient;
     this.onConfigSaved = onConfigSaved;
+    this.onFounderChanged = onFounderChanged;
     this.statusMessage = '';
     this.statusTone = 'info';
   }
@@ -29,19 +33,43 @@ export class SettingsModal {
 
   render() {
     const cfg = loadRuntimeConfig();
+    const founders = getFounderProfiles();
+    const activeFounderId = getActiveFounderId();
 
     this.container.innerHTML = `
       <div class="modal-backdrop" data-close-modal="1"></div>
       <div class="modal-card" role="document">
         <header class="modal-header">
           <div>
-            <h2>⚙️ Cài đặt kết nối</h2>
-            <p>Để trống để chạy Demo Mode 0-token · Hoặc dán URL Cloud Run / Supabase của bạn</p>
+            <h2>⚙️ Cài đặt & Hồ sơ Founders</h2>
+            <p>Chọn hồ sơ người đang trò chuyện · Cấu hình Cloud Run / Supabase (để trống = Demo 0-token)</p>
           </div>
           <button id="settings-close-btn" class="icon-close-btn" type="button" aria-label="Đóng cài đặt">✕</button>
         </header>
 
         <form id="settings-form" class="modal-body">
+          <div class="founder-switcher-block">
+            <span class="founder-switcher-label">Hồ sơ đang dùng khi trò chuyện cùng 6 Friends</span>
+            <div class="founder-switcher-grid">
+              ${founders
+                .map(
+                  (f) => `
+                  <button
+                    class="founder-switch-btn ${f.id === activeFounderId ? 'active' : ''}"
+                    data-select-founder="${f.id}"
+                    type="button"
+                  >
+                    <span class="founder-switch-title">${f.tag_label}</span>
+                    <small>${f.short_role}</small>
+                  </button>
+                `
+                )
+                .join('')}
+            </div>
+          </div>
+
+          <div class="modal-divider">Kết nối Backend Stage 2 (tùy chọn)</div>
+
           <label class="field-group">
             <span>Backend Stage 2 URL (Cloud Run / Localhost)</span>
             <input id="cfg-api-url" type="url" placeholder="https://boongood-backend-xxxx.a.run.app" value="${cfg.apiBaseUrl}" />
@@ -94,6 +122,19 @@ export class SettingsModal {
   _bindEvents() {
     this.container.querySelector('[data-close-modal]')?.addEventListener('click', () => this.close());
     this.container.querySelector('#settings-close-btn')?.addEventListener('click', () => this.close());
+
+    this.container.querySelectorAll('[data-select-founder]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextId = setActiveFounderId(btn.getAttribute('data-select-founder'));
+        this.onFounderChanged?.(nextId);
+        this.statusTone = 'ok';
+        this.statusMessage =
+          nextId === 'harry'
+            ? '💙 Đã chuyển hồ sơ sang Anh chồng Harry — 6 nhân sự Friends sẽ xưng hô "anh Harry" khi chat!'
+            : '👑 Đã chuyển hồ sơ sang Sếp Bông Gloria — chế độ CEO & Người duyệt cuối!';
+        this.render();
+      });
+    });
 
     this.container.querySelector('#btn-test-health')?.addEventListener('click', async () => {
       saveRuntimeConfig(this._readFormValues());

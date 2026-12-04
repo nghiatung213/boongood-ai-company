@@ -50,7 +50,7 @@ export class DemoFallbackEngine {
     };
   }
 
-  async sendChat({ agentId, message, useSearch = false, hasImage = false }) {
+  async sendChat({ agentId, message, useSearch = false, hasImage = false, founderProfile = null }) {
     // Natural short pause so the 3D character visibly shows the adorable `thinking` face!
     await new Promise((r) => setTimeout(r, 850));
 
@@ -59,7 +59,7 @@ export class DemoFallbackEngine {
     const userMsgId = `demo-user-${Date.now()}`;
     const asstMsgId = `demo-asst-${Date.now() + 1}`;
 
-    const reply = this._composePersonaReply(agentId, message, { hasImage, useSearch });
+    const reply = this._composePersonaReply(agentId, message, { hasImage, useSearch, founderProfile });
     const searchSources = useSearch
       ? [
           { title: 'Xu hướng bao bì thủ công & quà tặng 2026 (Demo)', url: 'https://boongood.demo/trend-2026' },
@@ -198,21 +198,22 @@ export class DemoFallbackEngine {
     };
   }
 
-  _composePersonaReply(agentId, message, { hasImage, useSearch }) {
+  _composePersonaReply(agentId, message, { hasImage, useSearch, founderProfile = null }) {
+    const addr = founderProfile?.address_as || 'sếp Bông';
     const imgNote = hasImage
-      ? '\n\n📸 *Đã xem ảnh sếp gửi (chế độ Demo):* Tông màu ấm và chủ thể rất sáng mắt! Gợi ý tăng khoảng thở viền thêm ~15% và dùng ánh sáng xiên nhẹ góc 45° để chất liệu nổi khối cao cấp hơn.'
+      ? `\n\n📸 *Đã xem ảnh ${addr} gửi (chế độ Demo):* Tông màu ấm và chủ thể rất sáng mắt! Gợi ý tăng khoảng thở viền thêm ~15% và dùng ánh sáng xiên nhẹ góc 45° để chất liệu nổi khối cao cấp hơn.`
       : '';
     const searchNote = useSearch
       ? '\n\n🔎 *Đã bật tra cứu (Demo):* Khi nối Backend thật trong ⚙️ Cài đặt, em sẽ trích nguồn Google Search trực tiếp tại đây.'
       : '';
 
     const snippets = {
-      rachel: `Oh, I love this vibe sếp Bông ơi! Với yêu cầu "${message.slice(0, 80)}", em đề xuất giữ bảng màu kem ấm + điểm nhấn terracotta đặc trưng BoonGood:\n• **Điểm sáng:** Thẩm mỹ gần gũi, dễ tạo thiện cảm ngay 2 giây đầu.\n• **Chỉnh nhanh:** Đồng bộ font tiêu đề và thêm ruy-băng mảnh tạo cảm giác quà tặng boutique.${imgNote}${searchNote}`,
-      monica: `I KNOW! Em đã tách yêu cầu "${message.slice(0, 80)}" thành checklist 3 bước gọn sạch chuẩn Monica-clean cho sếp Bông:\n1. **Bước 1 (Ưu tiên cao):** Chốt tiêu chuẩn QC đầu vào & mẫu đối chứng.\n2. **Bước 2:** Đóng gói thử 5 hộp và kiểm tra chống sốc giao hàng.\n3. **Bước 3:** Ghi sổ ` + '`Tasks_Log`' + ` để theo dõi tỷ lệ lỗi = 0%.${imgNote}${searchNote}`,
-      chandler: `Could this brief BE any clearer, sếp Bông? Về "${message.slice(0, 80)}", em tạm phác nhanh 2 hướng:\n• **Góc tài chính:** Giữ biên lợi nhuận gộp tối thiểu 52–58% sau chi phí bao bì & sàn.\n• **Góc Copy bán hàng:** *"Mở hộp BoonGood — vị ngon thủ công làm ngày dài dịu lại tức thì."*${imgNote}${searchNote}`,
-      ross: `Thật ra mà nói, về "${message.slice(0, 80)}" có 2 khía cạnh rất đáng phân tích có hệ thống:\n• **Dữ kiện thị trường:** Phân khúc quà tặng thủ công đang ưu tiên bao bì kể chuyện & minh bạch thành phần.\n• **Lưu ý nhãn mác:** Nhớ kiểm tra đủ NSX/HSD, hướng dẫn bảo quản và thông tin cơ sở trên tem phụ nhé sếp!${imgNote}${searchNote}`,
-      joey: `Hey sếp Bông, How you doin'? Ý tưởng "${message.slice(0, 80)}" này quay clip là dính mắt liền!\n• **Cảnh 1 (Hook 3s):** Quay cận tiếng mở hộp giòn tan + gương mặt bất ngờ.\n• **Cảnh 2 (10s):** Bẻ đôi sản phẩm slow-motion dưới ánh nắng ấm.\n• **Cảnh 3 (CTA):** "Đặt hộp BoonGood ngay link dưới để tự thưởng chiều nay!"${imgNote}${searchNote}`,
-      phoebe: `Ôi năng lượng của ý tưởng "${message.slice(0, 80)}" dễ thương xỉu luôn sếp Bông ơi!\n• **Plan A (An toàn, làm ngay):** Đính kèm tấm thiệp viết tay ngắn + mã QR playlist nhạc chill khi mở hộp.\n• **Plan B (Phá cách):** Tặng kèm 1 thẻ "Lời nhắn vũ trụ ngẫu nhiên" để khách chụp story khoe bạn bè!${imgNote}${searchNote}`,
+      rachel: `Oh, I love this vibe ${addr} ơi! Với yêu cầu "${message.slice(0, 80)}", em đề xuất giữ bảng màu kem ấm + điểm nhấn terracotta đặc trưng BoonGood:\n• **Điểm sáng:** Thẩm mỹ gần gũi, dễ tạo thiện cảm ngay 2 giây đầu.\n• **Chỉnh nhanh:** Đồng bộ font tiêu đề và thêm ruy-băng mảnh tạo cảm giác quà tặng boutique.${imgNote}${searchNote}`,
+      monica: `I KNOW! Em đã tách yêu cầu "${message.slice(0, 80)}" thành checklist 3 bước gọn sạch chuẩn Monica-clean cho ${addr}:\n1. **Bước 1 (Ưu tiên cao):** Chốt tiêu chuẩn QC đầu vào & mẫu đối chứng.\n2. **Bước 2:** Đóng gói thử 5 hộp và kiểm tra chống sốc giao hàng.\n3. **Bước 3:** Ghi sổ ` + '`Tasks_Log`' + ` để theo dõi tỷ lệ lỗi = 0%.${imgNote}${searchNote}`,
+      chandler: `Could this brief BE any clearer, ${addr}? Về "${message.slice(0, 80)}", em tạm phác nhanh 2 hướng:\n• **Góc tài chính:** Giữ biên lợi nhuận gộp tối thiểu 52–58% sau chi phí bao bì & sàn.\n• **Góc Copy bán hàng:** *"Mở hộp BoonGood — vị ngon thủ công làm ngày dài dịu lại tức thì."*${imgNote}${searchNote}`,
+      ross: `Thật ra mà nói, về "${message.slice(0, 80)}" có 2 khía cạnh rất đáng phân tích có hệ thống:\n• **Dữ kiện thị trường:** Phân khúc quà tặng thủ công đang ưu tiên bao bì kể chuyện & minh bạch thành phần.\n• **Lưu ý nhãn mác:** Nhớ kiểm tra đủ NSX/HSD, hướng dẫn bảo quản và thông tin cơ sở trên tem phụ nhé ${addr}!${imgNote}${searchNote}`,
+      joey: `Hey ${addr}, How you doin'? Ý tưởng "${message.slice(0, 80)}" này quay clip là dính mắt liền!\n• **Cảnh 1 (Hook 3s):** Quay cận tiếng mở hộp giòn tan + gương mặt bất ngờ.\n• **Cảnh 2 (10s):** Bẻ đôi sản phẩm slow-motion dưới ánh nắng ấm.\n• **Cảnh 3 (CTA):** "Đặt hộp BoonGood ngay link dưới để tự thưởng chiều nay!"${imgNote}${searchNote}`,
+      phoebe: `Ôi năng lượng của ý tưởng "${message.slice(0, 80)}" dễ thương xỉu luôn ${addr} ơi!\n• **Plan A (An toàn, làm ngay):** Đính kèm tấm thiệp viết tay ngắn + mã QR playlist nhạc chill khi mở hộp.\n• **Plan B (Phá cách):** Tặng kèm 1 thẻ "Lời nhắn vũ trụ ngẫu nhiên" để khách chụp story khoe bạn bè!${imgNote}${searchNote}`,
     };
 
     return (snippets[agentId] || snippets.rachel) + '\n\n_(Đang chạy **Demo Mode 0-token** — mở ⚙️ Cài đặt để nối Backend thật khi sẵn sàng)_';

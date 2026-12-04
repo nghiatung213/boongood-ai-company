@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ZONE_DEFINITIONS } from '../3d/environment/OfficeLayout.js';
+import { CEO_APPROVAL_SPOT, FOUNDER_OBSTACLES, ZONE_DEFINITIONS } from '../3d/environment/OfficeLayout.js';
 
 const NAV_MIN_X = -7.5;
 const NAV_MAX_X = 7.5;
@@ -59,9 +59,14 @@ export class WaypointNav {
   _buildObstacleGrid() {
     this.blocked.fill(0);
 
-    for (const def of Object.values(ZONE_DEFINITIONS)) {
-      const obs = def.obstacle;
-      if (!obs) continue;
+    const allObstacles = [
+      ...Object.values(ZONE_DEFINITIONS)
+        .map((d) => d.obstacle)
+        .filter(Boolean),
+      ...FOUNDER_OBSTACLES,
+    ];
+
+    for (const obs of allObstacles) {
       const minX = obs.minX - AGENT_PADDING;
       const maxX = obs.maxX + AGENT_PADDING;
       const minZ = obs.minZ - AGENT_PADDING;
@@ -77,12 +82,14 @@ export class WaypointNav {
       }
     }
 
-    // Guarantee every zone's canonical standSpot cell is walkable
+    // Guarantee every zone's canonical standSpot and CEO windowsill approval spot are walkable
     for (const def of Object.values(ZONE_DEFINITIONS)) {
       if (!def.standSpot) continue;
       const [sc, sr] = this.worldToGrid(def.standSpot[0], def.standSpot[2]);
       this.blocked[this._idx(sc, sr)] = 0;
     }
+    const [ac, ar] = this.worldToGrid(CEO_APPROVAL_SPOT.position[0], CEO_APPROVAL_SPOT.position[2]);
+    this.blocked[this._idx(ac, ar)] = 0;
   }
 
   isWalkableCell(col, row) {

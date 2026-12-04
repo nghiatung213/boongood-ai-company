@@ -1,0 +1,167 @@
+{
+  "friends_care_for_gloria": [
+    {
+      "id": "care_rachel_aodai",
+      "character_id": "rachel",
+      "text": "Oh my God, sếp Bông ơi! Bộ áo dài trắng cầu vai lông vũ này đẹp xuất sắc chuẩn couture luôn, đứng bên cửa sổ cứ như bìa tạp chí vậy!",
+      "face_expression": "hearts",
+      "body_gesture": "excited_bounce",
+      "gloria_reply": "Cảm ơn Rachel nhé, khen thế này lát sếp duyệt mẫu nhanh gấp đôi luôn đó!",
+      "gloria_expression": "laugh",
+      "gloria_gesture": "shy_smile_hand"
+    },
+    {
+      "id": "care_monica_tea",
+      "character_id": "monica",
+      "text": "Sếp Bông ơi, em vừa pha tách trà nóng đúng chuẩn 82°C cho sếp nè! Nhớ thả lỏng vai và uống đều nước nhé!",
+      "face_expression": "happy",
+      "body_gesture": "sip_coffee",
+      "gloria_reply": "Đúng là Monica chu đáo nhất văn phòng Boongood rồi!",
+      "gloria_expression": "happy",
+      "gloria_gesture": "shy_smile_hand"
+    },
+    {
+      "id": "care_chandler_joke",
+      "character_id": "chandler",
+      "text": "Could this windowsill BE any more royal? Sếp cứ ngồi ngắm phố New York, còn đống bảng tính để em lo hết cho!",
+      "face_expression": "smirk_sarcastic",
+      "body_gesture": "wave",
+      "gloria_reply": "Haha nghe Chandler nói câu này là hết căng thẳng liền!",
+      "gloria_expression": "laugh",
+      "gloria_gesture": "shy_smile_hand"
+    },
+    {
+      "id": "care_ross_lobster",
+      "character_id": "ross",
+      "text": "Sếp Bông biết không, theo khoa học thì tôm hùm luôn ở cạnh nhau trọn đời — y hệt sếp với anh Harry bên cạnh kìa!",
+      "face_expression": "happy",
+      "body_gesture": "point",
+      "gloria_reply": "Ui Ross kể chuyện khoa học mà ngọt ghê luôn đó!",
+      "gloria_expression": "hearts",
+      "gloria_gesture": "shy_smile_hand"
+    },
+    {
+      "id": "care_joey_lunch",
+      "character_id": "joey",
+      "text": "Hey sếp Bông! Em vừa kiểm tra xong cảnh quay rồi, lát trưa sếp với anh Harry nhớ đi ăn món thật ngon nhé — Joey duyệt!",
+      "face_expression": "happy",
+      "body_gesture": "wave",
+      "gloria_reply": "Haha cảm ơn Joey, để sếp bàn với anh chồng ngay!",
+      "gloria_expression": "laugh",
+      "gloria_gesture": "shy_smile_hand"
+    },
+    {
+      "id": "care_phoebe_guitar",
+      "character_id": "phoebe",
+      "text": "Hôm nay hào quang quanh sếp Bông sáng rực luôn á! Để em gảy vài nốt đàn chúc sếp một ngày thật nhiều năng lượng ngọt ngào nhé!",
+      "face_expression": "dreamy_sing",
+      "body_gesture": "play_guitar",
+      "gloria_reply": "Nhạc của Phoebe làm góc cửa sổ chill hẳn lên luôn đó!",
+      "gloria_expression": "hearts",
+      "gloria_gesture": "shy_smile_hand"
+    }
+  ],
+  "harry_sweet_lines": [
+    {
+      "id": "harry_1",
+      "text": "Vợ ơi uống một ngụm nước đi nhé, ngồi duyệt mẫu nãy giờ rồi đó! Có anh chồng đứng canh bên này rồi.",
+      "face_expression": "happy",
+      "body_gesture": "offer_coffee",
+      "gloria_reply": "Biết rồi anh chồng ơi, sếp uống liền nè!",
+      "gloria_expression": "hearts",
+      "gloria_gesture": "shy_smile_hand"
+    },
+    {
+      "id": "harry_2",
+      "text": "Hôm nay vợ mặc áo dài trắng ngồi bên cửa sổ xinh quá trời, cả khu Greenwich Village chắc nhìn qua đây hết mất thôi!",
+      "face_expression": "hearts",
+      "body_gesture": "wave",
+      "gloria_reply": "Lại nịnh vợ rồi, cơ mà nghe vẫn vui ghê!",
+      "gloria_expression": "laugh",
+      "gloria_gesture": "shy_smile_hand"
+    },
+    {
+      "id": "harry_3",
+      "text": "She's my lobster! Chiều nay xong việc sớm hai vợ chồng đi ăn món ngon em thích nhé, anh chồng mời!",
+      "face_expression": "hearts",
+      "body_gesture": "excited_bounce",
+      "gloria_reply": "Chốt đơn ngay luôn anh chồng ơi!",
+      "gloria_expression": "hearts",
+      "gloria_gesture": "shy_smile_hand"
+    },
+    {
+      "id": "harry_4",
+      "text": "Tách cà phê nóng mới pha từ quầy Central Perk cho sếp Bông đây! Không được để deadline làm vợ mỏi vai đâu nhé.",
+      "face_expression": "happy",
+      "body_gesture": "offer_coffee",
+      "gloria_reply": "Cảm ơn anh chồng tâm lý số 1 Boongood!",
+      "gloria_expression": "happy",
+      "gloria_gesture": "shy_smile_hand"
+    },
+    {
+      "id": "harry_5",
+      "text": "Vợ nhớ quy tắc số 1 của Boongood chưa: Sếp Bông lúc nào cũng đúng, còn anh chồng luôn đứng về phe vợ!",
+      "face_expression": "laugh",
+      "body_gesture": "point",
+      "gloria_reply": "Chuẩn không cần chỉnh luôn nha anh Harry!",
+      "gloria_expression": "laugh",
+      "gloria_gesture": "shy_smile_hand"
+    },
+    {
+      "id": "harry_6",
+      "text": "Lương tháng của anh chồng ở văn phòng này rẻ lắm, chỉ cần một nụ cười xinh với một cái ôm của sếp Bông thôi!",
+      "face_expression": "hearts",
+      "body_gesture": "lean_in",
+      "gloria_reply": "Duyệt thưởng gấp đôi cho anh chồng luôn!",
+      "gloria_expression": "hearts",
+      "gloria_gesture": "shy_smile_hand"
+    }
+  ],
+  "gallery_close_comments": [
+    {
+      "character_id": "phoebe",
+      "text": "Aww, see? He's her lobster! Nhìn khung ảnh đôi của sếp Bông với anh Harry mà tan chảy luôn á!",
+      "face_expression": "hearts",
+      "body_gesture": "excited_bounce"
+    },
+    {
+      "character_id": "rachel",
+      "text": "Ảnh đôi đẹp xỉu luôn sếp ơi! Ánh sáng, trang phục tới thần thái đều 10/10!",
+      "face_expression": "hearts",
+      "body_gesture": "wave"
+    },
+    {
+      "character_id": "chandler",
+      "text": "Could you two BE any cuter? Nhìn xong tự dưng muốn làm thêm 3 bản báo cáo cho có tinh thần luôn!",
+      "face_expression": "laugh",
+      "body_gesture": "shrug"
+    },
+    {
+      "character_id": "joey",
+      "text": "Đẹp đôi quá sếp Bông ơi! Hôm nào cho Joey mượn làm poster quảng cáo Boongood nha!",
+      "face_expression": "happy",
+      "body_gesture": "point"
+    },
+    {
+      "character_id": "monica",
+      "text": "Khung ảnh treo bên trái logo Boongood cân đối hoàn hảo luôn — nhìn góc này ấm áp gì đâu!",
+      "face_expression": "happy",
+      "body_gesture": "wave"
+    },
+    {
+      "character_id": "ross",
+      "text": "Chính thức xác nhận theo khoa học: đây là bức ảnh ngọt ngào nhất khu phố New York!",
+      "face_expression": "hearts",
+      "body_gesture": "idle_talk"
+    }
+  ],
+  "team_praise_cheers": {
+    "rachel": "Yay! Cảm ơn sếp Bông, có động lực sáng tạo tiếp rồi!",
+    "monica": "Wooo! Tụi em sẽ giữ chuẩn 100% cho sếp Bông!",
+    "chandler": "Được sếp khen mà 0 token — deal hời nhất New York!",
+    "ross": "Tuyệt vời quá sếp Bông! Team Boongood tiến lên!",
+    "joey": "How you doin' sếp ơi! Tối nay ăn mừng lớn thôi!",
+    "phoebe": "Năng lượng lấp lánh quá! Yêu sếp Bông nhất luôn!",
+    "harry": "Vỗ tay cho sếp Bông tuyệt vời nhất của anh nào! ♥"
+  }
+}

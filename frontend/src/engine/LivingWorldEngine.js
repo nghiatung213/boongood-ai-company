@@ -4,8 +4,10 @@ import {
   ALL_ZONE_IDS,
   CEO_APPROVAL_SPOT,
   CHARACTER_HOME_ZONE,
+  FOUNDER_SPOTS,
   ZONE_DEFINITIONS,
 } from '../3d/environment/OfficeLayout.js';
+import founderLore from '../data/lore/founder_interactions.json';
 import { LoreRepository } from './LoreRepository.js';
 import { ShuffleBag } from './ShuffleBag.js';
 import { WaypointNav } from './WaypointNav.js';
@@ -27,14 +29,16 @@ const AMBIENT_HANGOUT_ZONES = [
 ];
 
 /**
- * Zero-Token Living World Director Engine (Milestone 3 + Milestone 4 Audio & Autonomous Sync).
+ * Zero-Token Living World Director Engine (Milestones 3, 4 & 5 Founder Edition).
  * Drives autonomous Friends daily life, A* navigation, duo/group skits, mid_joiner sprint-ins,
- * Joey's delay_ms comedic beats, time-of-day greetings for sếp Bông, 12-zone prop scenes,
- * 3-level escalating poke reactions, work-event celebrations, and CEO Approval staging.
+ * Joey's delay_ms comedic beats, time-of-day greetings, 12-zone prop scenes, 3-level pokes,
+ * CEO Approval staging at Gloria's windowsill, Friends care visits, Harry ↔ Gloria sweet moments,
+ * Team Praise celebrations, and Memory Gallery close comments — all 0-token!
  */
 export class LivingWorldEngine {
   constructor({
     characters,
+    founders = new Map(),
     officeEnv,
     sceneManager,
     bubbleOverlay,
@@ -44,6 +48,7 @@ export class LivingWorldEngine {
     onToast,
   }) {
     this.characters = characters;
+    this.founders = founders;
     this.officeEnv = officeEnv;
     this.sceneManager = sceneManager;
     this.bubbleOverlay = bubbleOverlay;
@@ -71,10 +76,18 @@ export class LivingWorldEngine {
     this._soloTokens = new Map();
     this._lockedCharacters = new Set();
 
-    // Balanced autonomous director rotation
+    // Gloria's active windowsill pose preference ('admire' | 'coffee' | 'tablet')
+    this.gloriaActivity = 'admire';
+    this._founderCareBag = new ShuffleBag(founderLore.friends_care_for_gloria || []);
+    this._harrySweetBag = new ShuffleBag(founderLore.harry_sweet_lines || []);
+    this._galleryCommentBag = new ShuffleBag(founderLore.gallery_close_comments || []);
+
+    // Balanced autonomous director rotation (now includes periodic Friends-care & Harry-sweet beats!)
     this._directorModeBag = new ShuffleBag([
       'duo',
+      'friends_care',
       'solo',
+      'harry_sweet',
       'group_mid',
       'duo',
       'wander_solo',
@@ -802,6 +815,326 @@ export class LivingWorldEngine {
     }
   }
 
+  /**
+   * Switches Gloria's calm windowsill pose ('admire' | 'coffee' | 'tablet').
+   */
+  setGloriaActivity(activity = 'admire') {
+    this.gloriaActivity = activity;
+    const gloria = this.founders.get('gloria');
+    if (!gloria) return;
+    if (activity === 'coffee') {
+      gloria.setExpression('happy');
+      gloria.setGesture('sip_coffee');
+    } else if (activity === 'tablet') {
+      gloria.setExpression('neutral');
+      gloria.setGesture('review_tablet');
+    } else {
+      gloria.setExpression('happy');
+      gloria.setGesture('shy_smile_hand');
+    }
+  }
+
+  _restoreFoundersIdle() {
+    const gloria = this.founders.get('gloria');
+    if (gloria) {
+      gloria.setSpeaking(false);
+      gloria.setTargetYaw(FOUNDER_SPOTS.gloria_windowsill.yaw);
+      this.setGloriaActivity(this.gloriaActivity);
+      this.bubbleOverlay.hideBubble('gloria');
+    }
+    const harry = this.founders.get('harry');
+    if (harry) {
+      harry.setSpeaking(false);
+      harry.setTargetYaw(FOUNDER_SPOTS.harry_spot.yaw);
+      harry.setExpression('happy');
+      harry.setGesture('idle_talk');
+      this.bubbleOverlay.hideBubble('harry');
+    }
+  }
+
+  /**
+   * 0-Token Founder Interaction 1: A free Friends staff member walks beneath Gloria's windowsill
+   * to compliment her white Áo dài / offer tea / strum guitar; Gloria responds with shy_smile_hand.
+   */
+  async triggerFriendsCareForGloria() {
+    if (this.paused) return null;
+    const gloria = this.founders.get('gloria');
+    if (!gloria) return null;
+    const available = this.getAvailableSet();
+    const candidates = (founderLore.friends_care_for_gloria || []).filter((item) =>
+      available.has(item.character_id)
+    );
+    if (candidates.length === 0) return null;
+
+    let item = this._founderCareBag.next();
+    if (!item || !available.has(item.character_id)) {
+      item = candidates[Math.floor(Math.random() * candidates.length)];
+    }
+
+    const token = this._nextSceneToken('friends_care', [item.character_id]);
+    const isValid = () => this._isSceneTokenValid(token);
+    const visit = FOUNDER_SPOTS.gloria_visit_spot;
+
+    await this.nav.walkCharacterTo(item.character_id, [visit.position[0], visit.position[2]], {
+      lookTarget: [visit.lookTarget[0], visit.lookTarget[2]],
+      speedMultiplier: 1.15,
+    });
+    if (!isValid()) return null;
+
+    const friendRig = this.characters.get(item.character_id);
+    if (friendRig) {
+      gloria.lookAtWorldPoint(friendRig.root.position);
+    }
+
+    await this._performLine(item, {
+      badge: '👑 Chăm Sếp Bông',
+      listeners: [],
+      isValid,
+    });
+    if (!isValid()) return null;
+
+    // Gloria turns warmly and responds with her signature hand-near-mouth smile
+    gloria.setExpression(item.gloria_expression || 'happy');
+    gloria.setGesture(item.gloria_gesture || 'shy_smile_hand');
+    gloria.setSpeaking(true);
+    this.bubbleOverlay.showBubble('gloria', {
+      text: item.gloria_reply,
+      badge: '👑 Sếp Bông',
+    });
+    if (this.bubbleOverlay.bubblesEnabled) this.audio?.playBubblePop();
+    gloria.getWorldHeadTop(this._tmpVec);
+    this.emotes.burstForExpression(this._tmpVec, 'hearts');
+
+    await this._wait(this._computeHoldDurationMs(item.gloria_reply), isValid);
+
+    if (isValid()) {
+      this._relaxCharacterAfterSpeech(item.character_id, 'happy');
+      this._restoreFoundersIdle();
+      this._activeScene = null;
+    }
+    return item;
+  }
+
+  /**
+   * 0-Token Founder Interaction 2: Harry turns warmly toward Gloria's windowsill with a sweet
+   * husband reminder/compliment, spawns hearts between them, and Gloria smiles back!
+   */
+  async triggerHarrySweetMoment({ manual = false } = {}) {
+    if (this.paused) return null;
+    const harry = this.founders.get('harry');
+    const gloria = this.founders.get('gloria');
+    if (!harry || !gloria) return null;
+
+    const item = this._harrySweetBag.next();
+    if (!item) return null;
+
+    if (manual) {
+      this.audio?.playNotificationTing('saved');
+    }
+
+    const token = this._nextSceneToken('harry_sweet', []);
+    const isValid = () => this._isSceneTokenValid(token);
+
+    this.bubbleOverlay.hideBubble('gloria');
+    harry.lookAtWorldPoint(gloria.root.position);
+    gloria.lookAtWorldPoint(harry.root.position);
+
+    harry.setExpression(item.face_expression || 'hearts');
+    harry.setGesture(item.body_gesture || 'offer_coffee');
+    harry.setSpeaking(true);
+    this.bubbleOverlay.showBubble('harry', {
+      text: item.text,
+      badge: '💙 Nhắn vợ yêu',
+    });
+    if (this.bubbleOverlay.bubblesEnabled) this.audio?.playBubblePop();
+
+    // Floating hearts rising between Harry & Gloria!
+    harry.getWorldHeadTop(this._tmpVec);
+    this.emotes.burstForExpression(this._tmpVec, 'hearts');
+    this._tmpVec.lerpVectors(harry.root.position, gloria.root.position, 0.5);
+    this._tmpVec.y = 2.05;
+    this.emotes.burstForExpression(this._tmpVec, 'hearts');
+
+    const ok1 = await this._wait(this._computeHoldDurationMs(item.text), isValid);
+    if (!ok1 || !isValid()) return null;
+
+    harry.setSpeaking(false);
+    this.bubbleOverlay.hideBubble('harry');
+
+    gloria.setExpression(item.gloria_expression || 'hearts');
+    gloria.setGesture(item.gloria_gesture || 'shy_smile_hand');
+    gloria.setSpeaking(true);
+    this.bubbleOverlay.showBubble('gloria', {
+      text: item.gloria_reply,
+      badge: '♥ Đáp lời anh chồng',
+    });
+    if (this.bubbleOverlay.bubblesEnabled) this.audio?.playBubblePop();
+    gloria.getWorldHeadTop(this._tmpVec);
+    this.emotes.burstForExpression(this._tmpVec, 'hearts');
+
+    await this._wait(this._computeHoldDurationMs(item.gloria_reply), isValid);
+
+    if (isValid()) {
+      this._restoreFoundersIdle();
+      this._activeScene = null;
+    }
+    return item;
+  }
+
+  /**
+   * CEO Quick Action: "Khen thưởng cả team" (0-token celebration).
+   * All 6 Friends + Harry turn toward Gloria's windowsill, bounce with hearts & sparkles,
+   * and Gloria performs her signature shy_smile_hand smile!
+   */
+  async triggerTeamPraise() {
+    if (this.paused) return;
+    const gloria = this.founders.get('gloria');
+    const harry = this.founders.get('harry');
+    if (!gloria) return;
+
+    this.cancelAllScenes();
+    this.bubbleOverlay.clearAllBubbles();
+    this.audio?.playNotificationTing('saved');
+
+    const token = this._nextSceneToken('team_praise', [...CHARACTER_ORDER]);
+    const isValid = () => this._isSceneTokenValid(token);
+    const cheers = founderLore.team_praise_cheers || {};
+
+    gloria.setExpression('hearts');
+    gloria.setGesture('shy_smile_hand');
+    gloria.setSpeaking(true);
+    this.bubbleOverlay.showBubble('gloria', {
+      text: 'Cả team Boongood hôm nay làm xuất sắc lắm, sếp Bông thưởng cả nhà một tràng pháo tay nè! 🎉',
+      badge: '👑 Sếp Bông khen thưởng',
+    });
+    gloria.getWorldHeadTop(this._tmpVec);
+    this.emotes.burstForExpression(this._tmpVec, 'hearts');
+
+    // All 6 Friends & Harry simultaneously turn toward Gloria, hop & throw hearts/stars!
+    for (const [idx, id] of CHARACTER_ORDER.entries()) {
+      const rig = this.characters.get(id);
+      if (!rig) continue;
+      rig.lookAtWorldPoint(gloria.root.position);
+      rig.setExpression(idx % 2 === 0 ? 'hearts' : 'laugh');
+      rig.setGesture('excited_bounce');
+      rig.setSpeaking(true);
+      rig.getWorldHeadTop(this._tmpVec);
+      this.emotes.burstForExpression(this._tmpVec, idx % 2 === 0 ? 'hearts' : 'happy');
+    }
+
+    if (harry) {
+      harry.lookAtWorldPoint(gloria.root.position);
+      harry.setExpression('hearts');
+      harry.setGesture('excited_bounce');
+      harry.setSpeaking(true);
+      harry.getWorldHeadTop(this._tmpVec);
+      this.emotes.burstForExpression(this._tmpVec, 'hearts');
+    }
+
+    // Highlight 1 cheering Friend bubble in the office floor alongside Gloria's praise (zero overlap!)
+    const leadCheerId = CHARACTER_ORDER[Math.floor(Math.random() * CHARACTER_ORDER.length)];
+    if (cheers[leadCheerId]) {
+      this.bubbleOverlay.showBubble(leadCheerId, {
+        text: cheers[leadCheerId],
+        badge: '🎉 Team Cheer',
+      });
+    }
+
+    const okFirst = await this._wait(2500, isValid);
+    if (!okFirst || !isValid()) return;
+
+    // Beat 2: Hide Gloria's bubble cleanly so Harry pops his cheer bubble beside her with zero overlap!
+    gloria.setSpeaking(false);
+    this.bubbleOverlay.hideBubble('gloria');
+    if (harry) {
+      this.bubbleOverlay.showBubble('harry', {
+        text: cheers.harry || 'Vỗ tay cho sếp Bông tuyệt vời nhất của anh nào! ♥',
+        badge: '💙 Cổ vũ team',
+      });
+      if (this.bubbleOverlay.bubblesEnabled) this.audio?.playBubblePop();
+      harry.getWorldHeadTop(this._tmpVec);
+      this.emotes.burstForExpression(this._tmpVec, 'hearts');
+    }
+
+    await this._wait(2400, isValid);
+
+    if (isValid()) {
+      for (const id of CHARACTER_ORDER) {
+        this._relaxCharacterAfterSpeech(id, 'happy');
+      }
+      this._restoreFoundersIdle();
+      this._activeScene = null;
+    }
+  }
+
+  /**
+   * CEO Quick Action: Summon one of the 6 Friends straight beneath Gloria's windowsill.
+   */
+  async summonAgentToWindow(agentId) {
+    if (!this.characters.has(agentId)) return;
+    if (this._activeScene?.participants?.includes(agentId)) {
+      this.cancelAllScenes();
+    }
+    const visit = FOUNDER_SPOTS.gloria_visit_spot;
+    const gloria = this.founders.get('gloria');
+    await this.nav.walkCharacterTo(agentId, [visit.position[0], visit.position[2]], {
+      lookTarget: [visit.lookTarget[0], visit.lookTarget[2]],
+      speedMultiplier: 1.45,
+      priorityFootstep: true,
+    });
+    const rig = this.characters.get(agentId);
+    if (rig) {
+      rig.setExpression('happy');
+      rig.setGesture('wave');
+      if (gloria) gloria.lookAtWorldPoint(rig.root.position);
+      this.bubbleOverlay.showBubble(agentId, {
+        text: 'Dạ có mặt ngay dưới cửa sổ rồi ạ Sếp Bông! ✨',
+        badge: '📣 Sếp gọi',
+      });
+      if (this.bubbleOverlay.bubblesEnabled) this.audio?.playBubblePop();
+    }
+  }
+
+  /**
+   * Triggered right when the Memory Gallery modal closes: a nearby free Friend drops an adorable
+   * 0-token remark (e.g., Phoebe: "Aww, see? He's her lobster!").
+   */
+  async triggerGalleryCloseComment() {
+    if (this.paused) return null;
+    const available = this.getAvailableSet();
+    if (available.size === 0) return null;
+
+    let item = this._galleryCommentBag.next();
+    if (!item || !available.has(item.character_id)) {
+      const pool = (founderLore.gallery_close_comments || []).filter((c) =>
+        available.has(c.character_id)
+      );
+      if (!pool.length) return null;
+      item = pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    const speakerId = item.character_id;
+    const rig = this.characters.get(speakerId);
+    const galleryPos = FOUNDER_SPOTS.couple_gallery.position;
+    if (rig) {
+      rig.lookAtWorldPoint(new THREE.Vector3(galleryPos[0], 0, galleryPos[2]));
+    }
+
+    const soloToken = this._nextSoloToken(speakerId);
+    const isValid = () => !this.paused && this._soloTokens.get(speakerId) === soloToken;
+
+    await this._performLine(item, {
+      badge: '♥ Góc kỷ niệm',
+      listeners: [],
+      isValid,
+    });
+
+    if (isValid()) {
+      this._relaxCharacterAfterSpeech(speakerId, 'happy');
+    }
+    return item;
+  }
+
   _tickDirector(dtMs) {
     if (this.paused) return;
 
@@ -827,7 +1160,11 @@ export class LivingWorldEngine {
     if (availableCount === 0) return;
 
     const mode = this._directorModeBag.next();
-    if ((mode === 'group_mid' || mode === 'group') && availableCount >= 4) {
+    if (mode === 'friends_care' && this.founders.has('gloria')) {
+      this.triggerFriendsCareForGloria();
+    } else if (mode === 'harry_sweet' && this.founders.has('harry') && this.founders.has('gloria')) {
+      this.triggerHarrySweetMoment();
+    } else if ((mode === 'group_mid' || mode === 'group') && availableCount >= 4) {
       this.triggerGroupSkit({ requireMidJoiner: mode === 'group_mid' });
     } else if (mode === 'duo' && availableCount >= 2) {
       this.triggerDuoSkit();
@@ -846,6 +1183,9 @@ export class LivingWorldEngine {
     for (let i = 0; i < steps; i += 1) {
       this.update(stepSeconds);
       for (const rig of this.characters.values()) {
+        rig.update(stepSeconds);
+      }
+      for (const rig of this.founders.values()) {
         rig.update(stepSeconds);
       }
       await Promise.resolve();

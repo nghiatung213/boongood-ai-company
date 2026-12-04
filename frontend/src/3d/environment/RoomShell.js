@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { OFFICE_BOUNDS } from './OfficeLayout.js';
 import { buildBoongoodWallSign } from './BoongoodSignBuilder.js';
+import { buildCoupleGalleryFrame } from './CoupleGalleryFrame.js';
 import { disposeObject3D } from '../utils/dispose.js';
 
 function createWoodFloorTexture() {
@@ -296,26 +297,83 @@ export function buildRoomShell() {
     winGroup.add(bar);
   }
 
-  // Cute potted herbs on Monica's window sill
-  for (const px of [-0.85, 0.78]) {
+  // Cute potted herbs tucked cleanly onto far corners of Monica's window sill
+  for (const px of [-1.19, 1.19]) {
     const pot = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.11, 0.08, 0.16, 12),
+      new THREE.CylinderGeometry(0.095, 0.072, 0.15, 12),
       new THREE.MeshStandardMaterial({ color: '#c46c47', roughness: 0.75 })
     );
-    pot.position.set(px, -0.97, 0.15);
+    pot.position.set(px, -0.97, -0.02);
     winGroup.add(pot);
     const foliage = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(0.14, 0),
+      new THREE.DodecahedronGeometry(0.12, 0),
       new THREE.MeshStandardMaterial({ color: '#588c5c', roughness: 0.75 })
     );
-    foliage.position.set(px, -0.83, 0.15);
+    foliage.position.set(px, -0.84, -0.02);
     winGroup.add(foliage);
   }
   group.add(winGroup);
 
-  // 6. Hero 3D "BOONGOOD × FRIENDS" Extruded SVG Signboard mounted prominently on Brick Wall
+  // 5b. Cozy Built-In Cushioned Bay-Window Seat Bench for Gloria (Sếp Bông) directly under NYC window
+  const windowBench = new THREE.Group();
+  windowBench.name = 'gloria_windowsill_bench';
+  windowBench.position.set(winCenterX, 0, -halfD + 0.52);
+
+  // White paneled wooden bench cabinet base (height 1.14m, depth 0.84m)
+  const benchBase = new THREE.Mesh(new THREE.BoxGeometry(2.86, 1.14, 0.84), trimWhiteMat);
+  benchBase.position.y = 0.57;
+  benchBase.castShadow = true;
+  benchBase.receiveShadow = true;
+  windowBench.add(benchBase);
+
+  // Warm recessed cabinet paneling trim along front of bench
+  const benchPanelMat = new THREE.MeshStandardMaterial({ color: '#eadfce', roughness: 0.72 });
+  for (const px of [-0.88, 0, 0.88]) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.76, 0.03), benchPanelMat);
+    p.position.set(px, 0.56, 0.42);
+    windowBench.add(p);
+  }
+
+  // Warm oak top lip sill board
+  const benchLip = new THREE.Mesh(new THREE.BoxGeometry(2.94, 0.07, 0.92), woodTrimMat);
+  benchLip.position.y = 1.16;
+  benchLip.receiveShadow = true;
+  windowBench.add(benchLip);
+
+  // Plush warm cream-blush tufted window seat cushion (top surface at Y = 1.30)
+  const cushionMat = new THREE.MeshStandardMaterial({ color: '#f7ece1', roughness: 0.88 });
+  const seatCushion = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.11, 0.78), cushionMat);
+  seatCushion.position.set(0, 1.245, 0.01);
+  seatCushion.receiveShadow = true;
+  windowBench.add(seatCushion);
+
+  // Two cute plump throw pillows resting neatly on the bench flanking Gloria (clear of window sill herbs!)
+  const pillowSpecs = [
+    { x: -0.84, rotZ: 0.24, rotY: 0.26, color: '#f2c6cc' }, // Soft rose-blush
+    { x: 0.84, rotZ: -0.24, rotY: -0.26, color: '#eed79c' }, // Warm champagne gold
+  ];
+  for (const ps of pillowSpecs) {
+    const pillow = new THREE.Mesh(
+      new THREE.SphereGeometry(0.22, 14, 12),
+      new THREE.MeshStandardMaterial({ color: ps.color, roughness: 0.85 })
+    );
+    pillow.scale.set(0.98, 0.86, 0.48);
+    pillow.position.set(ps.x, 1.42, -0.14);
+    pillow.rotation.set(-0.2, ps.rotY, ps.rotZ);
+    pillow.castShadow = true;
+    windowBench.add(pillow);
+  }
+  group.add(windowBench);
+
+  // 6a. Interactive 3D Couple Pixel Gallery Frame mounted right to the LEFT of the 3D Boongood Sign!
+  const coupleGallery = buildCoupleGalleryFrame();
+  coupleGallery.group.position.set(3.02, 3.04, -halfD + 0.16);
+  group.add(coupleGallery.group);
+
+  // 6b. Hero 3D "BOONGOOD × FRIENDS" Extruded SVG Signboard mounted prominently on Brick Wall
   const boongoodSign = buildBoongoodWallSign();
-  boongoodSign.group.position.set(5.1, 3.16, -halfD + 0.16);
+  boongoodSign.group.scale.setScalar(0.92);
+  boongoodSign.group.position.set(5.72, 3.16, -halfD + 0.16);
   group.add(boongoodSign.group);
 
   // 7. Cozy Warm Wall Sconces (glow richly in Evening Chill mode!)
@@ -323,8 +381,8 @@ export function buildRoomShell() {
   const eveningPointLights = [];
   const sconcePositions = [
     [-4.55, 2.85, -halfD + 0.2],
-    [2.95, 2.85, -halfD + 0.2],
-    [7.25, 2.85, -halfD + 0.2],
+    [1.66, 2.95, -halfD + 0.2],
+    [7.72, 2.85, -halfD + 0.2],
     [-halfW + 0.2, 2.85, -0.8],
   ];
 
@@ -404,6 +462,7 @@ export function buildRoomShell() {
   return {
     group,
     boongoodSign,
+    coupleGallery,
     setLightingMode(mode) {
       const isEvening = mode === 'evening';
       windowGlassMat.color.set(isEvening ? '#394675' : '#d9eeff');
@@ -411,6 +470,7 @@ export function buildRoomShell() {
       sunbeamMesh.visible = !isEvening;
 
       boongoodSign.setLightingMode(mode);
+      coupleGallery.setLightingMode(mode);
 
       for (const bm of bulbMaterials) {
         bm.emissiveIntensity = isEvening ? 1.55 : 0.18;
@@ -421,6 +481,7 @@ export function buildRoomShell() {
     },
     dispose() {
       boongoodSign.dispose();
+      coupleGallery.dispose();
       disposeObject3D(group);
     },
   };
