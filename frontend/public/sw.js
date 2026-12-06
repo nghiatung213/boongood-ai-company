@@ -1,11 +1,14 @@
-const CACHE_NAME = 'boongood-3d-office-v4';
+const CACHE_NAME = 'boongood-3d-office-v5';
 const APP_SHELL = [
   './',
   './index.html',
-  './manifest.json',
-  './icons/icon.svg',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
+  './manifest.json?v=5',
+  './assets/boongood.svg',
+  './icons/icon.svg?v=5',
+  './icons/icon-192.png?v=5',
+  './icons/icon-512.png?v=5',
+  './icons/icon-maskable-512.png?v=5',
+  './icons/apple-touch-icon.png?v=5',
 ];
 
 self.addEventListener('install', (event) => {
