@@ -229,18 +229,25 @@ export function getOfficeOverviewCamera(width = window.innerWidth, height = wind
       target: new THREE.Vector3(0.05, 0.92, -0.55),
     };
   }
-  // Standard wide landscape (desktop 1280×760 & landscape tablets)
-  if (aspect >= 1.4) {
+  // Standard wide landscape (desktop 1280×760 & wide tablets)
+  if (aspect >= 1.45) {
     return {
       position: new THREE.Vector3(0.35, 10.3, 13.3),
-      target: new THREE.Vector3(0.05, 0.85, -0.45),
+      target: new THREE.Vector3(0.05, 0.72, -0.42),
+    };
+  }
+  // iPad 4:3 / 3:2 Landscape (1024×768, 1180×820, 1366×1024)
+  if (aspect >= 1.15) {
+    return {
+      position: new THREE.Vector3(0.3, 11.1, 14.1),
+      target: new THREE.Vector3(0.05, 0.48, -0.35),
     };
   }
   // Square / iPad split-view
-  if (aspect >= 1.0) {
+  if (aspect >= 0.95) {
     return {
-      position: new THREE.Vector3(0.35, 11.4, 14.5),
-      target: new THREE.Vector3(0, 0.5, -0.2),
+      position: new THREE.Vector3(0.3, 11.8, 15.0),
+      target: new THREE.Vector3(0, 0.45, -0.2),
     };
   }
   // Portrait smartphone (e.g. 390×844)

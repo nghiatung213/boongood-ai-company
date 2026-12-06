@@ -1722,12 +1722,14 @@
   cursor: pointer;
 }
 
-/* Boongood × Memory Gallery Modal (Landscape-First Cozy Storybook Card) */
+/* Boongood × Memory Gallery Modal (WebKit/iPadOS Safari-safe Cozy Storybook Card) */
 .gallery-card {
   position: relative;
   z-index: 2;
   width: min(840px, 100%);
-  max-height: 100%;
+  height: auto;
+  max-height: min(640px, calc(100vh - 24px));
+  max-height: min(640px, calc(100dvh - 24px));
   display: flex;
   flex-direction: column;
   background: rgba(255, 250, 243, 0.96);
@@ -1740,6 +1742,7 @@
 }
 
 .gallery-header {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1753,6 +1756,10 @@
   display: flex;
   align-items: center;
   gap: 9px;
+  min-width: 0;
+}
+
+.gallery-title-wrap > div {
   min-width: 0;
 }
 
@@ -1810,39 +1817,44 @@
 }
 
 .gallery-stage {
+  flex: 0 1 auto;
+  min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 14px;
-  padding: 14px;
+  gap: 16px;
+  padding: 16px;
   align-items: center;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .gallery-photo-pane {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+  min-width: 0;
+  display: block;
 }
 
 .gallery-frame-mat {
+  position: relative;
   width: 100%;
   aspect-ratio: 64 / 50;
-  max-height: 290px;
-  padding: 8px;
   border-radius: 14px;
   background: linear-gradient(145deg, #5a3a28, #3d2518);
   box-shadow: inset 0 0 0 2px #dfc17b, 0 10px 26px rgba(42, 26, 18, 0.25);
-  display: flex;
-  align-items: center;
-  justify-content: center;
   overflow: hidden;
 }
 
+/* Detached from layout flow so high-res original photos (e.g. 4000x6071) NEVER stretch WebKit/iPadOS Grid rows */
 .gallery-img {
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  inset: 8px;
+  width: calc(100% - 16px);
+  height: calc(100% - 16px);
   object-fit: cover;
+  object-position: center 26%;
   border-radius: 7px;
   background: #f8e6dc;
   display: block;
@@ -1854,6 +1866,10 @@
 }
 
 .gallery-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
   font-size: 12px;
   color: #fff3de;
   font-weight: 600;
@@ -1886,6 +1902,7 @@
 }
 
 .gallery-note-pane {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1971,9 +1988,13 @@
     padding: 10px 12px;
     gap: 12px;
   }
-  .gallery-frame-mat {
-    max-height: 245px;
-    padding: 6px;
+  .gallery-photo-pane {
+    max-width: 315px;
+  }
+  .gallery-img {
+    inset: 6px;
+    width: calc(100% - 12px);
+    height: calc(100% - 12px);
   }
   .gallery-memory-title {
     font-size: 16px;
@@ -1985,14 +2006,19 @@
   }
 }
 
-/* Portrait Smartphone Stacked Gallery */
-@media (max-aspect-ratio: 6/5) and (max-width: 900px) {
+/* Portrait Smartphone & Portrait iPad Stacked Gallery */
+@media (max-aspect-ratio: 1/1) {
+  .gallery-card {
+    width: min(540px, 100%);
+    max-height: calc(100dvh - 32px);
+  }
   .gallery-stage {
     grid-template-columns: 1fr;
     gap: 12px;
+    padding: 12px 14px 14px;
   }
-  .gallery-title-wrap > div {
-    min-width: 0;
+  .gallery-photo-pane {
+    max-width: 420px;
   }
   .gallery-header h2 {
     font-size: 14px;
@@ -2003,9 +2029,6 @@
   .gallery-mode-pill {
     font-size: 11px;
     padding: 5px 10px;
-  }
-  .gallery-frame-mat {
-    max-height: 250px;
   }
 }
 

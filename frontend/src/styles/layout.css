@@ -76,17 +76,17 @@ body[data-theme='evening'] #canvas-container {
   transition: opacity 0.2s ease, transform 0.22s ease;
 }
 
-/* Portrait Character Dock (Bottom bar ONLY in Portrait mode; Landscape uses Collapsible Control Hub) */
+/* Bottom Character Dock (Visible on iPad Landscape/Portrait, Portrait Mobile & Desktop; hidden on ultra-short phone landscape <= 520px) */
 #character-dock {
   position: absolute;
   left: 50%;
-  bottom: calc(12px + var(--safe-bottom));
+  bottom: calc(14px + var(--safe-bottom));
   transform: translateX(-50%);
   z-index: 20;
-  display: none;
+  display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 6px 8px;
+  gap: 6px;
+  padding: 6px 10px;
   max-width: calc(100vw - 20px - var(--safe-left) - var(--safe-right));
   overflow-x: auto;
   scrollbar-width: none;
@@ -164,6 +164,9 @@ body[data-theme='evening'] #canvas-container {
 
 /* Compact Landscape Smartphone (e.g. iPhone 16 Pro Max 956×440) */
 @media (orientation: landscape) and (max-height: 520px) {
+  #character-dock {
+    display: none;
+  }
   #top-toolbar {
     top: calc(6px + var(--safe-top));
     left: calc(10px + var(--safe-left));
@@ -191,6 +194,9 @@ body[data-theme='evening'] #canvas-container {
 @media (max-aspect-ratio: 6/5) and (max-width: 900px) {
   #character-dock {
     display: flex;
+    bottom: calc(12px + var(--safe-bottom));
+    gap: 5px;
+    padding: 6px 8px;
   }
 
   #control-hub {

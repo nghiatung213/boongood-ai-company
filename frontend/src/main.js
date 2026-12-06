@@ -177,7 +177,8 @@ function bootstrapApp() {
       rightInset = Math.min(320, Math.round(w * 0.36)) + 18;
     }
 
-    let bottomInset = 16;
+    const dockVisible = !dockEl.classList.contains('hidden') && dockEl.offsetHeight > 0;
+    let bottomInset = dockVisible ? Math.round(dockEl.offsetHeight + 24) : 16;
     if (!landscape || portrait) {
       if (chatDrawer.open) {
         bottomInset = Math.round(h * 0.57);
@@ -185,7 +186,7 @@ function bootstrapApp() {
         const panelH = ceoMenuEl.getBoundingClientRect().height || Math.round(h * 0.34);
         bottomInset = Math.round(panelH + 20);
       } else {
-        bottomInset = 76;
+        bottomInset = Math.max(bottomInset, 76);
       }
     }
 

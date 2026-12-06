@@ -21,7 +21,9 @@
       "zone_id": "purple_door",
       "zone_label": "Cánh cửa màu tím khung vàng",
       "trigger_type": "click_prop",
-      "participants": ["monica"],
+      "participants": [
+        "monica"
+      ],
       "episode_ref": "S01E01",
       "lines": [
         {
@@ -37,7 +39,10 @@
       "zone_id": "purple_door",
       "zone_label": "Cánh cửa màu tím khung vàng",
       "trigger_type": "easter_egg",
-      "participants": ["rachel", "joey"],
+      "participants": [
+        "rachel",
+        "joey"
+      ],
       "episode_ref": "S10E08",
       "lines": [
         {
@@ -59,7 +64,9 @@
       "zone_id": "purple_door",
       "zone_label": "Cánh cửa màu tím khung vàng",
       "trigger_type": "proximity_idle",
-      "participants": ["chandler"],
+      "participants": [
+        "chandler"
+      ],
       "episode_ref": "S01E01",
       "lines": [
         {
@@ -75,12 +82,14 @@
       "zone_id": "orange_sofa",
       "zone_label": "Bộ sofa cam có biển RESERVED",
       "trigger_type": "click_prop",
-      "participants": ["chandler"],
+      "participants": [
+        "chandler"
+      ],
       "episode_ref": "S03E01",
       "lines": [
         {
           "character_id": "chandler",
-          "text": "Biển RESERVED trên bàn là để giữ chỗ riêng cho sếp Bông và 6 tụi em đó! Còn ghế trống đầy ra nhưng anh vẫn thích ngồi vắt vẻo lên tay vịn sofa nhất.",
+          "text": "Biển RESERVED trên bàn là để giữ chỗ riêng cho sếp Bông và 6 tụi em đó! Còn ghế trống đầy ra nhưng em vẫn thích ngồi vắt vẻo lên tay vịn sofa nhất.",
           "face_expression": "smirk_sarcastic",
           "body_gesture": "sip_coffee"
         }
@@ -91,7 +100,10 @@
       "zone_id": "orange_sofa",
       "zone_label": "Bộ sofa cam có biển RESERVED",
       "trigger_type": "easter_egg",
-      "participants": ["joey", "rachel"],
+      "participants": [
+        "joey",
+        "rachel"
+      ],
       "episode_ref": "S06E08",
       "lines": [
         {
@@ -102,7 +114,7 @@
         },
         {
           "character_id": "joey",
-          "text": "Đừng ngồi lâu quá tới 11:30 sáng thứ Tư nha, không là anh lại nhắc 'hanging around here at 11:30 on a Wednesday' đấy!",
+          "text": "Đừng ngồi lâu quá tới 11:30 sáng thứ Tư nha, không là tôi lại nhắc 'hanging around here at 11:30 on a Wednesday' đấy!",
           "face_expression": "laugh",
           "body_gesture": "point"
         }
@@ -113,7 +125,9 @@
       "zone_id": "orange_sofa",
       "zone_label": "Bộ sofa cam có biển RESERVED",
       "trigger_type": "proximity_idle",
-      "participants": ["phoebe"],
+      "participants": [
+        "phoebe"
+      ],
       "episode_ref": "S02E14",
       "lines": [
         {
@@ -129,18 +143,21 @@
       "zone_id": "foosball_table",
       "zone_label": "Bàn bi lắc",
       "trigger_type": "click_prop",
-      "participants": ["joey", "chandler"],
+      "participants": [
+        "joey",
+        "chandler"
+      ],
       "episode_ref": "S01E12",
       "lines": [
         {
           "character_id": "joey",
-          "text": "Hồi xưa gãy bàn ăn nên tụi anh mua thẳng bàn bi lắc về thay luôn! Từ mùa giải chấn thương năm '97 tới giờ Chandler vẫn chưa thắng nổi anh ván nào!",
+          "text": "Hồi xưa gãy bàn ăn nên tụi tôi mua thẳng bàn bi lắc về thay luôn! Từ mùa giải chấn thương năm '97 tới giờ Chandler vẫn chưa thắng nổi tôi ván nào!",
           "face_expression": "laugh",
           "body_gesture": "excited_bounce"
         },
         {
           "character_id": "chandler",
-          "text": "Cậu cứ khoe đi, miễn đừng để Monica nghe thấy không chị ấy lại qua nghiền nát cả hai đứa trong 3 phút!",
+          "text": "Cậu cứ khoe đi, miễn đừng để Monica nghe thấy không cậu ấy lại qua nghiền nát cả hai đứa trong 3 phút!",
           "face_expression": "smirk_sarcastic",
           "body_gesture": "head_shake"
         }
@@ -151,7 +168,9 @@
       "zone_id": "foosball_table",
       "zone_label": "Bàn bi lắc",
       "trigger_type": "easter_egg",
-      "participants": ["monica"],
+      "participants": [
+        "monica"
+      ],
       "episode_ref": "S10E18",
       "lines": [
         {
@@ -167,7 +186,9 @@
       "zone_id": "foosball_table",
       "zone_label": "Bàn bi lắc",
       "trigger_type": "proximity_idle",
-      "participants": ["monica"],
+      "participants": [
+        "monica"
+      ],
       "episode_ref": "S05E12",
       "lines": [
         {
@@ -183,7 +204,9 @@
       "zone_id": "coffee_counter",
       "zone_label": "Quầy cà phê Central Perk",
       "trigger_type": "click_prop",
-      "participants": ["rachel"],
+      "participants": [
+        "rachel"
+      ],
       "episode_ref": "S03E10",
       "lines": [
         {
@@ -199,12 +222,14 @@
       "zone_id": "coffee_counter",
       "zone_label": "Quầy cà phê Central Perk",
       "trigger_type": "easter_egg",
-      "participants": ["ross"],
+      "participants": [
+        "ross"
+      ],
       "episode_ref": "S08E07",
       "lines": [
         {
           "character_id": "ross",
-          "text": "Dank je wel voor de koffie! Hồi xưa anh khoe câu tiếng Hà Lan ở quầy này bị Gunther mắng là 'Ezel' — may quá quầy cà phê nhà sếp Bông chỉ toàn lời khen thôi!",
+          "text": "Dank je wel voor de koffie! Hồi xưa em khoe câu tiếng Hà Lan ở quầy này bị Gunther mắng là 'Ezel' — may quá quầy cà phê nhà sếp Bông chỉ toàn lời khen thôi!",
           "face_expression": "facepalm_tired",
           "body_gesture": "sip_coffee"
         }
@@ -215,7 +240,9 @@
       "zone_id": "coffee_counter",
       "zone_label": "Quầy cà phê Central Perk",
       "trigger_type": "proximity_idle",
-      "participants": ["monica"],
+      "participants": [
+        "monica"
+      ],
       "episode_ref": "S01E01",
       "lines": [
         {
@@ -231,7 +258,9 @@
       "zone_id": "chick_duck_corner",
       "zone_label": "Góc Gà & Vịt + Magna Doodle",
       "trigger_type": "click_prop",
-      "participants": ["joey"],
+      "participants": [
+        "joey"
+      ],
       "episode_ref": "S03E21",
       "lines": [
         {
@@ -247,7 +276,9 @@
       "zone_id": "chick_duck_corner",
       "zone_label": "Góc Gà & Vịt + Magna Doodle",
       "trigger_type": "easter_egg",
-      "participants": ["chandler"],
+      "participants": [
+        "chandler"
+      ],
       "episode_ref": "S06E16",
       "lines": [
         {
@@ -263,7 +294,9 @@
       "zone_id": "chick_duck_corner",
       "zone_label": "Góc Gà & Vịt + Magna Doodle",
       "trigger_type": "proximity_idle",
-      "participants": ["joey"],
+      "participants": [
+        "joey"
+      ],
       "episode_ref": "S07E13",
       "lines": [
         {
@@ -279,7 +312,9 @@
       "zone_id": "monica_secret_closet",
       "zone_label": "Chiếc tủ khóa kín của Monica",
       "trigger_type": "click_prop",
-      "participants": ["monica"],
+      "participants": [
+        "monica"
+      ],
       "episode_ref": "S08E14",
       "lines": [
         {
@@ -295,7 +330,10 @@
       "zone_id": "monica_secret_closet",
       "zone_label": "Chiếc tủ khóa kín của Monica",
       "trigger_type": "easter_egg",
-      "participants": ["chandler", "monica"],
+      "participants": [
+        "chandler",
+        "monica"
+      ],
       "episode_ref": "S08E14",
       "lines": [
         {
@@ -306,7 +344,7 @@
         },
         {
           "character_id": "monica",
-          "text": "CHANDLERRRRR! Đóng cửa tủ lại ngay! Hôm nay em sẽ mua máy in nhãn mới dọn sạch tủ này trong 2 tiếng cho anh coi!",
+          "text": "CHANDLERRRRR! Đóng cửa tủ lại ngay! Hôm nay tôi sẽ mua máy in nhãn mới dọn sạch tủ này trong 2 tiếng cho cậu coi!",
           "face_expression": "angry",
           "body_gesture": "hands_up_panic"
         }
@@ -317,12 +355,14 @@
       "zone_id": "monica_secret_closet",
       "zone_label": "Chiếc tủ khóa kín của Monica",
       "trigger_type": "proximity_idle",
-      "participants": ["joey"],
+      "participants": [
+        "joey"
+      ],
       "episode_ref": "S08E14",
       "lines": [
         {
           "character_id": "joey",
-          "text": "Hồi xưa anh từng cá trong tủ này có hàng triệu con bọ ăn thịt người, hóa ra chỉ toàn hộp mẫu dự phòng với cuộn ruy-băng thôi à!",
+          "text": "Hồi xưa tôi từng cá trong tủ này có hàng triệu con bọ ăn thịt người, hóa ra chỉ toàn hộp mẫu dự phòng với cuộn ruy-băng thôi à!",
           "face_expression": "shock",
           "body_gesture": "shrug"
         }
@@ -333,7 +373,9 @@
       "zone_id": "desk_rachel",
       "zone_label": "Bàn làm việc Rachel (Thương hiệu & Thiết kế)",
       "trigger_type": "click_prop",
-      "participants": ["rachel"],
+      "participants": [
+        "rachel"
+      ],
       "episode_ref": "S03E10",
       "lines": [
         {
@@ -349,7 +391,9 @@
       "zone_id": "desk_rachel",
       "zone_label": "Bàn làm việc Rachel (Thương hiệu & Thiết kế)",
       "trigger_type": "easter_egg",
-      "participants": ["rachel"],
+      "participants": [
+        "rachel"
+      ],
       "episode_ref": "S04E12",
       "lines": [
         {
@@ -365,7 +409,9 @@
       "zone_id": "desk_rachel",
       "zone_label": "Bàn làm việc Rachel (Thương hiệu & Thiết kế)",
       "trigger_type": "proximity_idle",
-      "participants": ["rachel"],
+      "participants": [
+        "rachel"
+      ],
       "episode_ref": "S06E09",
       "lines": [
         {
@@ -381,7 +427,9 @@
       "zone_id": "desk_monica",
       "zone_label": "Bàn làm việc Monica (Vận hành & Sản phẩm)",
       "trigger_type": "click_prop",
-      "participants": ["monica"],
+      "participants": [
+        "monica"
+      ],
       "episode_ref": "S02E23",
       "lines": [
         {
@@ -397,7 +445,9 @@
       "zone_id": "desk_monica",
       "zone_label": "Bàn làm việc Monica (Vận hành & Sản phẩm)",
       "trigger_type": "easter_egg",
-      "participants": ["monica"],
+      "participants": [
+        "monica"
+      ],
       "episode_ref": "S03E03",
       "lines": [
         {
@@ -413,7 +463,9 @@
       "zone_id": "desk_monica",
       "zone_label": "Bàn làm việc Monica (Vận hành & Sản phẩm)",
       "trigger_type": "proximity_idle",
-      "participants": ["monica"],
+      "participants": [
+        "monica"
+      ],
       "episode_ref": "S05E05",
       "lines": [
         {
@@ -429,7 +481,9 @@
       "zone_id": "desk_chandler",
       "zone_label": "Bàn làm việc Chandler (Dữ liệu, Tài chính & Copywriting)",
       "trigger_type": "click_prop",
-      "participants": ["chandler"],
+      "participants": [
+        "chandler"
+      ],
       "episode_ref": "S01E15",
       "lines": [
         {
@@ -445,7 +499,9 @@
       "zone_id": "desk_chandler",
       "zone_label": "Bàn làm việc Chandler (Dữ liệu, Tài chính & Copywriting)",
       "trigger_type": "easter_egg",
-      "participants": ["chandler"],
+      "participants": [
+        "chandler"
+      ],
       "episode_ref": "S04E12",
       "lines": [
         {
@@ -461,7 +517,9 @@
       "zone_id": "desk_chandler",
       "zone_label": "Bàn làm việc Chandler (Dữ liệu, Tài chính & Copywriting)",
       "trigger_type": "proximity_idle",
-      "participants": ["chandler"],
+      "participants": [
+        "chandler"
+      ],
       "episode_ref": "S04E08",
       "lines": [
         {
@@ -477,7 +535,9 @@
       "zone_id": "desk_ross",
       "zone_label": "Bàn làm việc Ross (Nghiên cứu, Pháp lý & Khủng long)",
       "trigger_type": "click_prop",
-      "participants": ["ross"],
+      "participants": [
+        "ross"
+      ],
       "episode_ref": "S07E18",
       "lines": [
         {
@@ -493,7 +553,9 @@
       "zone_id": "desk_ross",
       "zone_label": "Bàn làm việc Ross (Nghiên cứu, Pháp lý & Khủng long)",
       "trigger_type": "easter_egg",
-      "participants": ["ross"],
+      "participants": [
+        "ross"
+      ],
       "episode_ref": "S02E03",
       "lines": [
         {
@@ -509,7 +571,9 @@
       "zone_id": "desk_ross",
       "zone_label": "Bàn làm việc Ross (Nghiên cứu, Pháp lý & Khủng long)",
       "trigger_type": "proximity_idle",
-      "participants": ["ross"],
+      "participants": [
+        "ross"
+      ],
       "episode_ref": "S06E17",
       "lines": [
         {
@@ -525,7 +589,9 @@
       "zone_id": "desk_joey",
       "zone_label": "Bàn làm việc Joey (Truyền thông, Video & Hugsy)",
       "trigger_type": "click_prop",
-      "participants": ["joey"],
+      "participants": [
+        "joey"
+      ],
       "episode_ref": "S05E14",
       "lines": [
         {
@@ -541,7 +607,9 @@
       "zone_id": "desk_joey",
       "zone_label": "Bàn làm việc Joey (Truyền thông, Video & Hugsy)",
       "trigger_type": "easter_egg",
-      "participants": ["joey"],
+      "participants": [
+        "joey"
+      ],
       "episode_ref": "S10E09",
       "lines": [
         {
@@ -557,7 +625,9 @@
       "zone_id": "desk_joey",
       "zone_label": "Bàn làm việc Joey (Truyền thông, Video & Hugsy)",
       "trigger_type": "proximity_idle",
-      "participants": ["joey"],
+      "participants": [
+        "joey"
+      ],
       "episode_ref": "S04E13",
       "lines": [
         {
@@ -573,7 +643,9 @@
       "zone_id": "desk_phoebe",
       "zone_label": "Bàn làm việc Phoebe (CSKH, Sáng tạo & Đàn guitar)",
       "trigger_type": "click_prop",
-      "participants": ["phoebe"],
+      "participants": [
+        "phoebe"
+      ],
       "episode_ref": "S03E14",
       "lines": [
         {
@@ -589,7 +661,9 @@
       "zone_id": "desk_phoebe",
       "zone_label": "Bàn làm việc Phoebe (CSKH, Sáng tạo & Đàn guitar)",
       "trigger_type": "easter_egg",
-      "participants": ["phoebe"],
+      "participants": [
+        "phoebe"
+      ],
       "episode_ref": "S05E11",
       "lines": [
         {
@@ -605,7 +679,9 @@
       "zone_id": "desk_phoebe",
       "zone_label": "Bàn làm việc Phoebe (CSKH, Sáng tạo & Đàn guitar)",
       "trigger_type": "proximity_idle",
-      "participants": ["phoebe"],
+      "participants": [
+        "phoebe"
+      ],
       "episode_ref": "S05E24",
       "lines": [
         {
