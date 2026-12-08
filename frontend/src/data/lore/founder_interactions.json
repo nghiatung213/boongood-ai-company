@@ -194,6 +194,36 @@
       "text": "Ross có khủng long, Monica có căn bếp, còn anh chồng có cả thương hiệu Boongood của hai đứa mình treo ngay chính giữa!",
       "face_expression": "happy",
       "body_gesture": "shrug"
+    },
+    {
+      "id": "wall_logo_6",
+      "text": "Boongood chuyên đồ ăn healthy chuẩn xịn — chiều nay anh chồng xay tặng sếp Bông ly sinh tố mix cao đạm ít calo, uống xong vừa đẹp dáng vừa dư năng lượng nha!",
+      "face_expression": "happy",
+      "body_gesture": "offer_coffee"
+    },
+    {
+      "id": "wall_logo_7",
+      "text": "Nhìn logo Boongood là nhớ ngay món tủ: sinh tố trái cây mix protein, ngọt dịu tự nhiên, ít calo mà no lâu — ngon tới mức Joey còn quên luôn pizza!",
+      "face_expression": "excited",
+      "body_gesture": "point"
+    },
+    {
+      "id": "wall_logo_8",
+      "text": "Bí quyết vừa ăn ngon vừa giữ dáng ở văn phòng này? Cứ đồ ăn healthy nhà Boongood: đạm cao, chất xơ chuẩn, calo siêu gọn mà vị thì béo mịn mê ly!",
+      "face_expression": "happy",
+      "body_gesture": "excited_bounce"
+    },
+    {
+      "id": "wall_logo_9",
+      "text": "Could this smoothie BE any healthier?! Sinh tố mix cao đạm ít calo của Boongood: không đường tinh luyện, chỉ có vị ngon khiến vợ cười tít mắt thôi!",
+      "face_expression": "smirk_sarcastic",
+      "body_gesture": "point"
+    },
+    {
+      "id": "wall_logo_10",
+      "text": "Mỗi lần ngắm biển Boongood là anh chồng lại tự hào: toàn bộ công thức healthy food và sinh tố protein ít calo đều do sếp Bông chăm chút từng gam nguyên liệu!",
+      "face_expression": "hearts",
+      "body_gesture": "offer_coffee"
     }
   ],
   "on_hud_logo_click": [
@@ -226,6 +256,36 @@
       "text": "Chào mừng sếp Bông ghé thăm tổng hành dinh Boongood × Friends — hôm nay mình cùng làm thật nhẹ nhàng nhé!",
       "face_expression": "hearts",
       "body_gesture": "wave"
+    },
+    {
+      "id": "hud_logo_6",
+      "text": "Bíp bíp! Anh chồng mang menu healthy Boongood tới đây — hôm nay sếp Bông chấm sinh tố bơ chuối yến mạch cao đạm hay berry mix ít calo nào?",
+      "face_expression": "happy",
+      "body_gesture": "offer_coffee"
+    },
+    {
+      "id": "hud_logo_7",
+      "text": "Ai bảo ăn healthy là nhạt nhẽo? Qua tay Boongood là thành ly sinh tố mix cao đạm ít calo mịn màng thơm lừng, uống một ngụm là tỉnh táo cả chiều!",
+      "face_expression": "excited",
+      "body_gesture": "excited_bounce"
+    },
+    {
+      "id": "hud_logo_8",
+      "text": "Vợ làm việc nhớ nạp đủ đạm sạch nha! Một phần healthy bowl với ly sinh tố protein ít calo nhà Boongood là chuẩn bài chăm sếp Bông từ A tới Z!",
+      "face_expression": "hearts",
+      "body_gesture": "wave"
+    },
+    {
+      "id": "hud_logo_9",
+      "text": "Check-in logo Boongood — nhắc nhẹ lịch eat clean hôm nay: nạp đủ chất xơ, protein cao, calo thấp, và tuyệt đối không bỏ bữa vì deadline nha vợ!",
+      "face_expression": "happy",
+      "body_gesture": "point"
+    },
+    {
+      "id": "hud_logo_10",
+      "text": "Sinh tố mix cao đạm nhà Boongood thì ít calo, nhưng tình cảm anh chồng dành cho sếp Bông lúc nào cũng 100% đậm vị không giảm đường nha!",
+      "face_expression": "hearts",
+      "body_gesture": "lean_in"
     }
   ]
 }

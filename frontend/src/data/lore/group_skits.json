@@ -204,7 +204,7 @@
         },
         {
           "character_id": "monica",
-          "text": "Em đang bận dán lại nhãn 4 thư mục Google Drive cho thẳng hàng — đừng ai đụng vào hệ thống của em!",
+          "text": "Anh Ross chờ chút, em đang bận dán lại nhãn 4 thư mục Google Drive cho thẳng hàng — còn các cậu đừng ai đụng vào hệ thống của tôi nha!",
           "face_expression": "angry",
           "body_gesture": "point"
         },
@@ -371,7 +371,7 @@
         },
         {
           "character_id": "ross",
-          "text": "*đi ngang nhặt áo lên cực tự nhiên* Hey, my sweater! I've been looking for this for like a month! À bản mẫu đó anh nhờ đối tác in thử gửi đó, bye nha!",
+          "text": "*đi ngang nhặt áo lên cực tự nhiên* Hey, my sweater! I've been looking for this for like a month! À Monica, bản mẫu đó anh nhờ đối tác in thử gửi đó — bye các cậu nha!",
           "face_expression": "happy",
           "body_gesture": "wave"
         },

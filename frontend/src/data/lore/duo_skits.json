@@ -476,7 +476,7 @@
       "lines": [
         {
           "character_id": "monica",
-          "text": "Ross, tuần này tỷ lệ hoàn thành checklist của đội em là 100%, hơn đội nghiên cứu của anh hẳn 2%. Em xứng đáng giữ chiếc Geller Cup trên bàn!",
+          "text": "Anh Ross, tuần này tỷ lệ hoàn thành checklist của đội em là 100%, hơn đội nghiên cứu của anh hẳn 2%. Em xứng đáng giữ chiếc Geller Cup trên bàn!",
           "face_expression": "obsessive_intense",
           "body_gesture": "point"
         },
@@ -518,7 +518,7 @@
         },
         {
           "character_id": "monica",
-          "text": "Ross, I think we should stick to the routine, we don't wanna look stupid! Bài vũ đạo lớp 8 'The Routine' của tụi mình mới thực sự đẳng cấp!",
+          "text": "Anh Ross, I think we should stick to the routine, we don't wanna look stupid! Bài vũ đạo lớp 8 'The Routine' của hai anh em mình mới thực sự đẳng cấp!",
           "face_expression": "obsessive_intense",
           "body_gesture": "point"
         },
@@ -530,7 +530,7 @@
         },
         {
           "character_id": "monica",
-          "text": "Đỉnh cao! Chắc chắn sếp Bông xem xong sẽ duyệt cho tụi mình đứng ngay trung tâm khung hình luôn!",
+          "text": "Đỉnh cao! Chắc chắn sếp Bông xem xong sẽ duyệt cho hai anh em mình đứng ngay trung tâm khung hình luôn!",
           "face_expression": "happy",
           "body_gesture": "wave"
         }
